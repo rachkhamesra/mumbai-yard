@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mumbai Yard</title>
-<meta name="claude:search" content="Mumbai Yard is a hidden-movement chase board game played on a map of Mumbai. Five detectives hunt a fugitive called Bhoot, who travels unseen by taxi, BEST bus, local train and ferry across the city's creeks and harbour and surfaces only on certain rounds. Play solo as the detectives or as Bhoot against the computer, pass and play with friends on one screen, or online co-op with up to five players sharing the detectives.">
+<title>Last Local — A Mumbai Chase</title>
+<meta name="claude:search" content="Last Local — A Mumbai Chase is a hidden-movement chase board game played on a map of Mumbai. Five detectives hunt a fugitive called Bhoot, who travels unseen by taxi, BEST bus, local train and ferry across the city's creeks and harbour and surfaces only on certain rounds. Play solo as the detectives or as Bhoot against the computer, pass and play with friends on one screen, or online co-op with up to five players sharing the detectives.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -25,7 +25,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 header{background:#111;color:#fff;display:flex;align-items:center;gap:12px;padding:8px 14px;flex-wrap:wrap;border-bottom:6px solid var(--yel);background-image:repeating-linear-gradient(90deg,#111 0 22px,#111 22px 44px)}
 header h1{font:800 30px/1 "Baloo 2",sans-serif;margin:0;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
-header h1 i{display:inline-block;width:30px;height:20px;background:var(--yel);border-radius:4px 4px 2px 2px;position:relative;font-style:normal}
+header h1 small{display:block;font:500 11px/1.4 "Work Sans",sans-serif;letter-spacing:2.4px;text-transform:uppercase;color:#ccc}header h1 i{display:inline-block;width:30px;height:20px;background:var(--yel);border-radius:4px 4px 2px 2px;position:relative;font-style:normal}
 header h1 i:after{content:"";position:absolute;left:4px;right:4px;bottom:6px;height:4px;background:repeating-linear-gradient(90deg,#111 0 4px,var(--yel) 4px 8px)}
 header .sp{flex:1}
 .hb{background:transparent;border:1.5px solid #555;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px}
@@ -145,7 +145,6 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
 .map-grid{fill:url(#atlas-grid);opacity:.045}
 .land-texture{fill:url(#atlas-paper);opacity:.22}
 .terrain-water{fill:url(#terrain-ocean);pointer-events:none}
-.terrain-urban{fill:url(#terrain-blocks);opacity:.28}
 .terrain-forest{fill:url(#terrain-canopy)}
 .terrain-hill{fill:url(#terrain-hill);opacity:.65}
 .terrain-wetland{fill:var(--wetland);opacity:.6}
@@ -155,6 +154,7 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
 .park{stroke:var(--coast);stroke-width:1;stroke-dasharray:2 4}
 .map-caption{font:600 10px "Work Sans",sans-serif;letter-spacing:2.5px;fill:var(--map-ink);opacity:.6}
 .compass{fill:none;stroke:var(--map-ink);stroke-width:1.4}
+.atal-deck{fill:none;stroke:var(--map-ink);stroke-width:7;stroke-linecap:round;opacity:.7}.atal-road{fill:none;stroke:var(--land);stroke-width:4.5}.atal-centre{fill:none;stroke:var(--taxi);stroke-width:1.5;stroke-dasharray:7 4}.atal-label{font:700 10px "Work Sans",sans-serif;fill:var(--map-ink);paint-order:stroke;stroke:var(--sea);stroke-width:4px;pointer-events:none}
 .route-casing{fill:none;stroke:var(--halo);stroke-width:6.5;stroke-linecap:round;opacity:.85}
 /* svg */
 .land{fill:var(--land)}.park{fill:var(--park)}
@@ -197,7 +197,7 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
 </head>
 <body>
 <header>
-  <h1><i></i>Mumbai Yard</h1>
+  <h1><i></i><span>Last Local<small>A Mumbai Chase</small></span></h1>
   <div class="sp"></div>
   <button class="hb" id="bNew">New game</button>
   <button class="hb" id="bRules">How to play</button>
@@ -208,7 +208,7 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
   <div id="mapw">
     <svg id="map" viewBox="0 0 1100 780" preserveAspectRatio="xMidYMid meet" aria-label="Map of Mumbai"></svg>
     <div id="zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit" aria-label="Show whole city" style="font-size:13px">City</button><button id="zFoc" aria-label="Focus on piece to move" style="font-size:13px">Turn</button></div>
-    <div id="key"><span><b style="background:var(--taxi)"></b>Taxi</span><span><b style="background:var(--red)"></b>BEST bus</span><span><b style="background:#29337d;height:6px"></b>Local / Metro</span><span><b style="background:repeating-linear-gradient(90deg,#1e7493 0 5px,transparent 5px 9px)"></b>Ferry</span></div>
+    <div id="key"><span><b style="background:var(--taxi)"></b>Taxi · Atal Setu: 4 tickets</span><span><b style="background:var(--red)"></b>BEST bus</span><span><b style="background:#29337d;height:6px"></b>Local / Metro</span><span><b style="background:repeating-linear-gradient(90deg,#1e7493 0 5px,transparent 5px 9px)"></b>Ferry</span></div>
     <div id="banner" hidden></div>
     <div id="chooser" hidden></div>
     <div class="ov" id="start">
@@ -218,7 +218,7 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
         <div class="opts">
           <div class="otog">
             <label><input type="checkbox" data-o="ev"><span><b>Mumbai events</b>Floods, mega blocks, strikes and festival crowds close routes for a round or two.</span></label>
-            <label><input type="checkbox" data-o="rush"><span><b>Rush hour</b>At set rounds trains run express (2 stops), and taxis cost detectives 2 tickets.</span></label>
+            <label><input type="checkbox" data-o="rush"><span><b>Rush hour</b>At set rounds trains run express (2 stops), and ordinary taxis cost detectives 2 tickets (Atal Setu: 4).</span></label>
             <label><input type="checkbox" data-o="pow"><span><b>Detective powers</b>Each detective gets one special move per game.</span></label>
           </div>
           <div class="row"><span class="olab">Computer</span><button class="osb" data-k="diff" data-v="easy">Easy</button><button class="osb" data-k="diff" data-v="normal">Normal</button><button class="osb" data-k="diff" data-v="hard">Hard</button></div>
@@ -267,6 +267,7 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
         <h3>Getting around</h3>
         <ul>
           <li>Each line on the map is a route. Taxis (yellow) go everywhere, BEST buses (red dashes) make longer hops, Local and Metro trains (blue rails) cover the most ground, and ferries (white dashes) cross the harbour and creeks.</li>
+          <li><b>Atal Setu:</b> Sewri ↔ Chirle is a taxi-only harbour crossing. Detectives pay 4 taxi tickets per crossing, even in rush hour; the free-ride power does not waive this toll. Bhoot can cross using his usual unlimited taxi travel or a hidden ticket. Chirle connects to JNPT and Belapur by ordinary taxi routes.</li>
           <li>In a standard game every detective starts with 13 taxi, 10 bus, 6 train and 2 ferry tickets (quick game: 9, 7, 4 and 2). Run out and that mode is closed to you.</li>
           <li>Bhoot rides free, but also holds hidden tickets (any route, type kept secret) and double moves: 5 and 2 in a standard game, 4 and 1 in a quick one.</li>
           <li>Hover over a spot to see every route out of it. On your turn, the routes you can take are drawn bold.</li>
@@ -275,7 +276,7 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
         <h3>Game options</h3>
         <ul>
           <li><b>Mumbai events:</b> at the start of a round there's a chance of trouble lasting two rounds. Floods and festival crowds close taxi and bus routes into the shaded spots, a mega block shuts one train line, a bus strike stops every bus, and a harbour storm stops every ferry. Closed routes are crossed out in red, for Bhoot and detectives alike.</li>
-          <li><b>Rush hour:</b> on the rounds marked with an orange dot, one train ticket can carry you up to 2 stops along the rails and a taxi ride costs detectives 2 tickets. Bhoot's tickets stay visible as usual.</li>
+          <li><b>Rush hour:</b> on the rounds marked with an orange dot, one train ticket can carry you up to 2 stops along the rails and an ordinary taxi ride costs detectives 2 tickets (Atal Setu remains 4). Bhoot's tickets stay visible as usual.</li>
           <li><b>Detective powers</b>, each usable once a game on that detective's turn, before moving: Rane's <i>Naka bandi</i> seals Rane's spot and every spot next to it for Bhoot's next move; Kadam's <i>Jugaad ride</i> makes the next ride free; Shaikh's <i>CCTV check</i> shows where Bhoot was 2 rounds ago; D'Souza's <i>Police launch</i> goes to any ferry pier; Iyer's <i>Informant</i> says roughly how many stops away Bhoot is. With powers on, Bhoot gets 2 extra hidden tickets and 1 extra double move.</li>
           <li><b>Computer:</b> Easy, Normal or Hard sets how sharply the computer plays, whichever side it's on.</li>
         </ul>
@@ -299,7 +300,7 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
       <div id="rpCap"></div>
       <div class="rleg"><span><b class="lt taxi"></b>Taxi</span><span><b class="lt bus"></b>BEST bus</span><span><b class="lt train"></b>Train</span><span><b class="lt ferry"></b>Ferry</span><span><b class="lt launch"></b>Police launch</span><span>Outline = who moved</span></div>
     </div>
-    <div class="status" id="status"><div><small>Mumbai Yard</small><strong>Pick a game to begin</strong></div></div>
+    <div class="status" id="status"><div><small>Last Local — A Mumbai Chase</small><strong>Pick a game to begin</strong></div></div>
     <div id="lobby" hidden></div>
     <section id="cityS" hidden></section>
     <section id="trailS"><h3>Bhoot's trail</h3><div class="trail" id="trail"></div><div class="seen" id="seen"></div></section>
@@ -346,11 +347,11 @@ const NODES=[
 ['thn','Thane',19.192,72.973],['mln','Mulund',19.172,72.955],['nhr','Nahur',19.155,72.945],['bhp','Bhandup',19.144,72.936],
 ['arl','Airoli',19.157,73.003],['ghn','Ghansoli',19.124,73.006],['kpk','Kopar Khairane',19.100,73.008],['vsh','Vashi',19.077,73.002],
 ['spd','Sanpada',19.062,73.012],['nrl','Nerul',19.033,73.018],['blp','Belapur',19.019,73.042],['jnp','JNPT',18.950,72.955],
-['elp','Elephanta',18.963,72.931]];
+['elp','Elephanta',18.963,72.931],['chl','Chirle',18.982,73.023]];
 const EDGES={
 taxi:`nvn-col nvn-cuf col-cuf col-gwy col-kgh cuf-nar nar-chg nar-mdr nar-kgh kgh-gwy kgh-chg kgh-frt gwy-frt chg-frt chg-mdr frt-cst frt-bal cst-bal cst-crw bal-fwf crw-kbd crw-bhl crw-dng kbd-mdr kbd-gir kbd-bhl mdr-cho cho-gir cho-wlk wlk-mal mal-cho mal-bcd mal-grd gir-grd gir-bhl bhl-dng bhl-kmt dng-fwf dng-mzg fwf-mzg grd-tdo grd-mcl grd-kmt tdo-bcd tdo-mcl mcl-kmt mcl-agp kmt-byc mzg-rry mzg-byc bcd-hji agp-byc agp-mhx byc-rry rry-ctg byc-ctg hji-mhx hji-wor mhx-lpl mhx-wor ctg-sew ctg-prl lpl-prl lpl-wor wor-prb lpl-prb prl-ngn ngn-ddr ngn-sew sew-wdl prb-ddr prb-spk ddr-spk ddr-mtg mtg-wdl mtg-kgc wdl-ahl ahl-kgc kgc-sio kgc-drv spk-mhm mhm-drv mhm-bnd drv-sio drv-bkc sio-cbt cbt-krl ahl-cbt cbt-tlk
 bnd-bst bnd-plh bst-plh plh-khr bnd-khr bnd-bkc bkc-kal kal-scz kal-air kal-krl bkc-krl khr-scz scz-irl irl-juh irl-vlp scz-vlp juh-jvp jvp-vlp jvp-adh juh-fbg vlp-air vlp-adh air-skn skn-mrl skn-cdv skn-krl krl-tlk tlk-chb krl-vdv vdv-gkp vdv-tlk chb-gkp chb-dnr chb-mhl mhl-trm trm-anu anu-dnr dnr-gvd gvd-mnk anu-mnk gkp-cdv cdv-pow gkp-pow gkp-vkh pow-iit iit-vkh iit-knj vkh-knj knj-bhp bhp-nhr nhr-mln mln-thn thn-gbr gbr-snp mrl-sez sez-arey adh-mrl adh-fbg fbg-ver ver-lkw lkw-osh fbg-lkw osh-gwg adh-jog jog-rmm rmm-gor rmm-osh jog-arey arey-pow arey-dnd gor-gwg gor-arey gor-mld gor-dnd gwg-mld gwg-mlv mld-mlv mld-dnd mlv-mrv mlv-chk aks-mrv aks-mdh mld-kdv dnd-kdv kdv-chk chk-bor kdv-bor kdv-snp bor-mgh mgh-dhs bor-dhs mgh-snp dhs-gbr gri-mno bhp-pow
-thn-arl arl-mln arl-ghn ghn-kpk kpk-vsh vsh-spd spd-nrl nrl-blp mnk-vsh jnp-blp`,
+thn-arl arl-mln arl-ghn ghn-kpk kpk-vsh vsh-spd spd-nrl nrl-blp mnk-vsh jnp-blp sew-chl chl-jnp chl-blp`,
 bus:`col-chg col-cst nar-cst chg-cho cst-byc cst-mzg crw-mcl cho-bcd bcd-wor kgh-crw mcl-lpl byc-prl prl-ddr ddr-sio wor-bnd lpl-wor wdl-sew wdl-cbt sio-chb sio-krl ddr-bnd bnd-scz bnd-bkc bkc-krl bkc-kal krl-gkp scz-air air-adh adh-juh adh-mrl mrl-pow pow-gkp pow-arey arey-gor gor-mld mld-bor mld-mlv mlv-mrv bor-snp snp-thn thn-mln mln-bhp bhp-vkh vkh-gkp chb-mnk mnk-vsh vsh-nrl nrl-blp vsh-arl arl-thn adh-ver ver-lkw jog-arey trm-chb jnp-blp mal-mhx chb-anu gkp-skn skn-adh kgc-sio cdv-skn knj-iit vdv-chb juh-ver dhs-bor chk-mld aks-mlv kpk-ghn spd-vsh osh-gor plh-bst irl-adh dnd-kdv mgh-kdv tlk-dnr ngn-wdl agp-ctg gir-mcl frt-crw`,
 train:`chg-mdr mdr-gir gir-grd grd-mcl mcl-mhx mhx-lpl lpl-prb prb-ddr ddr-mhm mhm-bnd bnd-khr khr-scz scz-vlp vlp-adh adh-jog jog-rmm rmm-gor gor-mld mld-kdv kdv-bor bor-dhs
 cst-crw crw-byc byc-prl prl-ddr ddr-mtg mtg-sio sio-krl krl-vdv vdv-gkp gkp-vkh vkh-knj knj-bhp bhp-nhr nhr-mln mln-thn
@@ -396,6 +397,8 @@ const WARP=(x,y)=>{
 };
 const PJ=(la,lo)=>WARP(GX(la),GY(lo));
 const K={};N.forEach(n=>K[n.k]=n.i);
+const ATAL_COST=4;
+const isAtal=(from,to,t)=>t==='taxi'&&((from===K.sew&&to===K.chl)||(from===K.chl&&to===K.sew));
 const nb=N.map(()=>[]);const EL=[];
 for(const t of TY)EDGES[t].trim().split('\n').forEach((row,l)=>{for(const pr of row.trim().split(/\s+/)){
   const [a,b]=pr.split('-').map(s=>K[s]);
@@ -459,9 +462,6 @@ function drawMap(){
   const hill=el('radialGradient',{id:'terrain-hill',cx:'36%',cy:'28%',r:'65%'},defs);
   el('stop',{offset:'0%','stop-color':'var(--park)','stop-opacity':.9},hill);
   el('stop',{offset:'100%','stop-color':'var(--forest-deep)','stop-opacity':0},hill);
-  const blocks=el('pattern',{id:'terrain-blocks',width:32,height:28,patternUnits:'userSpaceOnUse',patternTransform:'rotate(-16)'},defs);
-  for(const [x,y,w,h] of [[2,2,10,6],[16,2,13,8],[2,13,7,12],[12,14,17,10]])
-    el('rect',{x,y,width:w,height:h,rx:1,fill:'var(--urban)'},blocks);
   for(const [id,land] of [['terrain-island',LAND1],['terrain-mainland',LAND2]]){
     const clip=el('clipPath',{id},defs);el('path',{d:P2(land)},clip);
   }
@@ -476,7 +476,6 @@ function drawMap(){
   }
   const island=el('g',{'clip-path':'url(#terrain-island)'},art);
   const mainland=el('g',{'clip-path':'url(#terrain-mainland)'},art);
-  for(const group of [island,mainland])el('rect',{x:0,y:0,width:MW,height:MH,class:'terrain-urban'},group);
   const patch=(pts,cls,parent)=>el('path',{d:P2(pts),class:cls},parent);
   // Sanjay Gandhi National Park / Aarey: a connected green spine in the north.
   const forest=[[19.27,72.855],[19.255,72.879],[19.26,72.918],[19.24,72.94],[19.215,72.955],[19.19,72.944],[19.168,72.925],[19.155,72.902],[19.131,72.888],[19.139,72.862],[19.16,72.852],[19.182,72.866],[19.207,72.849],[19.232,72.859]];
@@ -522,6 +521,12 @@ function drawMap(){
     const A=N[a],B=N[b],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
     ts.forEach((t,j)=>{const o=(j-(ts.length-1)/2)*4;
       const d=`M${(A.x+nx*o).toFixed(1)},${(A.y+ny*o).toFixed(1)}L${(B.x+nx*o).toFixed(1)},${(B.y+ny*o).toFixed(1)}`;
+      if(isAtal(a,b,t)){
+        const bridge=el('g',{'aria-label':'Atal Setu · 4 taxi tickets'},layers[t]);
+        for(const cls of ['atal-deck','atal-road','atal-centre'])el('path',{d,class:cls},bridge);
+        const label=el('text',{x:(A.x+B.x)/2,y:(A.y+B.y)/2-13,'text-anchor':'middle',class:'atal-label'},bridge);label.textContent='ATAL SETU · 4 TAXI';
+        return;
+      }
       if(t==='train')el('path',{d,class:'route-casing'},layers[t]);
       el('path',{d,class:'e-'+t},layers[t]);
       if(t==='train')el('path',{d,class:'e-train2'},layers[t]);
@@ -587,7 +592,7 @@ let OPT=cleanOpt({ev:true,rush:true,pow:true});
 try{const s=localStorage.getItem('my-opt');if(s)OPT=cleanOpt(JSON.parse(s))}catch(e){}
 const POW=[
  {n:'Naka bandi',d:'Seal off this spot and every spot next to it. Bhoot can’t move into them next round.'},
- {n:'Jugaad ride',d:'This detective’s next ride costs no ticket.'},
+ {n:'Jugaad ride',d:'This detective’s next ordinary ride costs no ticket. Atal Setu still costs 4 taxi tickets.'},
  {n:'CCTV check',d:'Find out where Bhoot was two rounds ago. Narrows down where he can be now.'},
  {n:'Police launch',d:'Speed to any ferry pier on the map for free. Not during a harbour storm.'},
  {n:'Informant',d:'Learn roughly how far Bhoot is from this detective right now: a range of two stop counts, like 3 to 4 stops.'}];
@@ -623,11 +628,12 @@ function routes(g,from,r){
   return out;
 }
 function legalFx(g){const r=g.log.length+1,nk=nakaOn(g,r);return routes(g,g.fx.p,r).filter(e=>!detAt(g,e.to,-1)&&!(nk&&nk.includes(e.to)))}
-const tcost=(g,i,t,r)=>t==='launch'||g.free===i?0:t==='taxi'&&isRush(g,r)?2:1;
+// The bridge toll is fixed, including rush hour and the free-ride power.
+const tcost=(g,i,t,r,to)=>isAtal(g.det[i].p,to,t)?ATAL_COST:t==='launch'||g.free===i?0:t==='taxi'&&isRush(g,r)?2:1;
 const canLaunch=(g,i)=>i===3&&!!(g.opt&&g.opt.pow)&&!g.pw[3]&&!((evOn(g,g.log.length)||{t:[]}).t.includes('ferry'));
 function legalDet(g,i,launch){
   const r=g.log.length,d=g.det[i];
-  const L=routes(g,d.p,r).filter(e=>d.tk[TY.indexOf(e.t)]>=tcost(g,i,e.t,r)&&!detAt(g,e.to,i));
+  const L=routes(g,d.p,r).filter(e=>d.tk[TY.indexOf(e.t)]>=tcost(g,i,e.t,r,e.to)&&!detAt(g,e.to,i));
   if(launch&&canLaunch(g,i))for(const p of PIERS)if(p!==d.p&&!detAt(g,p,i))L.push({to:p,t:'launch'});
   return L;
 }
@@ -673,9 +679,9 @@ function detMove(g,i,to,t){
   const m=legalDet(g,i,true).find(e=>e.to===to&&e.t===t);if(!m)return false;
   const r=g.log.length,d=g.det[i];
   if(t==='launch'){g.pw[3]=true;say(g,`${DNAME[i]} speeds to ${nm(to)} on the police launch.`)}
-  else{const c=tcost(g,i,t,r),free=g.free===i,md=(t==='bus'?'BEST bus':TN[t].toLowerCase())+(m.via!=null?' express':'');
+  else{const c=tcost(g,i,t,r,to),free=g.free===i&&!isAtal(d.p,to,t),md=(t==='bus'?'BEST bus':TN[t].toLowerCase())+(m.via!=null?' express':'');
     d.tk[TY.indexOf(t)]-=c;if(free)g.free=null;
-    say(g,free?`${DNAME[i]} rides free to ${nm(to)} by ${md}.`:`${DNAME[i]} takes a ${md} to ${nm(to)}${c===2?' (rush hour: 2 tickets)':''}.`)}
+    say(g,free?`${DNAME[i]} rides free to ${nm(to)} by ${md}.`:`${DNAME[i]} takes a ${md} to ${nm(to)}${isAtal(d.p,to,t)?' via Atal Setu (4 taxi tickets)':c===2?' (rush hour: 2 tickets)':''}.`)}
   d.p=to;g.rec.m.push((i+1)+(t==='launch'?'L':LET[t])+to);
   if(to===g.fx.p){g.over={w:'det',why:`${DNAME[i]} caught Bhoot at ${nm(to)} in round ${g.log.length}.`,fx:to};say(g,g.over.why);return true}
   g.sus=g.sus.filter(n=>n!==to);
@@ -700,7 +706,7 @@ function newRound(g){
   if(g.opt.ev&&!g.ev&&R>=2&&R<g.maxr&&Math.random()<.45){
     let i;do i=Math.floor(Math.random()*EVENTS.length);while(i===g.lastEv);
     g.ev={i,from:R,to:R+1};g.lastEv=i;say(g,`Round ${R}: ${EVENTS[i].name}! ${EVENTS[i].d}`)}
-  if(isRush(g,R)&&!isRush(g,R-1))say(g,`Rush hour from round ${R}: trains run express, and taxis cost detectives 2 tickets.`);
+  if(isRush(g,R)&&!isRush(g,R-1))say(g,`Rush hour from round ${R}: trains run express, and ordinary taxis cost detectives 2 tickets (Atal Setu: 4).`);
   else if(!isRush(g,R)&&isRush(g,R-1))say(g,'Rush hour is over.');
 }
 function nextDet(g,k){
@@ -737,8 +743,8 @@ function botDet(g,i){
   let best=null,bs=1e9;
   for(const e of opts){
     let s=0;for(const n of ahead){let m=D[e.to][n];for(const o of others)m=Math.min(m,D[o][n]);s+=m*m*(W?W[n]||1:1)}
-    const c=tcost(g,i,e.t,r);
-    s=s/(W?ahead.reduce((a,n)=>a+(W[n]||1),0)/ahead.length*ahead.length:ahead.length)+(c?COST[e.t]+(c>1?.4:0)+(e.t!=='launch'&&d.tk[TY.indexOf(e.t)]<=c?.3:0):0)*.6+Math.random()*df.dn;
+    const c=tcost(g,i,e.t,r,e.to);
+    s=s/(W?ahead.reduce((a,n)=>a+(W[n]||1),0)/ahead.length*ahead.length:ahead.length)+(c?COST[e.t]+(c>1?(c-1)*.4:0)+(e.t!=='launch'&&d.tk[TY.indexOf(e.t)]<=c?.3:0):0)*.6+Math.random()*df.dn;
     if(e.t==='launch'&&r<3)s+=5;
     if(sus.includes(e.to))s-=.5;
     if(g.opt.diff==='hard'){s+=others.filter(o=>D[o][e.to]<=1).length*.35}
@@ -748,7 +754,7 @@ function botDet(g,i){
 }
 function fxScore(g,p,df){
   let danger=0,md=99,sd=0,near=0;
-  g.det.forEach(d=>{const dd=D[d.p][p];md=Math.min(md,dd);sd+=dd;if(dd<=2)near++;if(nb[d.p].some(e=>e.to===p&&d.tk[TY.indexOf(e.t)]>0))danger++});
+  g.det.forEach(d=>{const dd=D[d.p][p];md=Math.min(md,dd);sd+=dd;if(dd<=2)near++;if(nb[d.p].some(e=>e.to===p&&d.tk[TY.indexOf(e.t)]>=tcost(g,g.det.indexOf(d),e.t,g.log.length+1,e.to)))danger++});
   return{danger,s:-danger*df.dw+md*8+sd*1.2+nb[p].length*.7-(df===DIFF.hard?near*6:0)+Math.random()*df.fn};
 }
 function hideIt(g,t){
@@ -765,7 +771,7 @@ function botFx(g){
   botPlan=null;
   const opts=legalFx(g);if(!opts.length)return null;
   let best=null,bs=-1e9,bd=0;
-  let C=null;if(g.opt.diff==='hard'){C=new Set();g.det.forEach((d,i)=>{for(const e of routes(g,d.p,r))if(d.tk[TY.indexOf(e.t)]>=tcost(g,i,e.t,r))C.add(e.to)})}
+  let C=null;if(g.opt.diff==='hard'){C=new Set();g.det.forEach((d,i)=>{for(const e of routes(g,d.p,r))if(d.tk[TY.indexOf(e.t)]>=tcost(g,i,e.t,r,e.to))C.add(e.to)})}
   for(const e of opts){const f=fxScore(g,e.to,df);let s=f.s;
     if(C){const esc2=routes(g,e.to,r+1).filter(x=>!C.has(x.to)&&!detAt(g,x.to,-1)).length;
       s+=(C.has(e.to)?-60:0)+esc2*7+Math.log2(1+expand(g,g.sus,isRush(g,r)?'hidden':e.t,r).length)*8}
@@ -834,13 +840,13 @@ const curRound=p=>p.over?p.log.length:p.turn===-1?p.log.length+1:p.log.length;
 function nodeClick(n,cx,cy){
   const L=legalFor(P).filter(e=>e.to===n);if(!L.length)return;
   if(P.turn===-1){
-    const opts=L.map(e=>({t:e.t,lab:TN[e.t]+(e.via!=null?' express (2 stops)':'')}));if(P.hid>0&&!isRush(P,P.log.length+1))opts.push({t:'hidden',lab:`Hidden ticket (${P.hid} left)`});
+    const opts=L.map(e=>({t:e.t,lab:TN[e.t]+(isAtal(P.fx,e.to,e.t)?' via Atal Setu':'')+(e.via!=null?' express (2 stops)':'')}));if(P.hid>0&&!isRush(P,P.log.length+1))opts.push({t:'hidden',lab:`Hidden ticket (${P.hid} left)`});
     if(opts.length===1)return send({k:'fx',to:n,t:opts[0].t,dbl:dblArm});
     return chooser(cx,cy,`Go to ${nm(n)} by…`,opts,t=>send({k:'fx',to:n,t,dbl:dblArm}));
   }
   const i=P.turn,d=P.det[i],r=P.log.length;
-  const opts=L.map(e=>({t:e.t,lab:e.t==='launch'?'Police launch (power)':`${TN[e.t]}${e.via!=null?' express':''} · ${P.free===i?'free':tcost(P,i,e.t,r)===2?'2 tickets':'1 ticket'} (${d.tk[TY.indexOf(e.t)]} left)`}));
-  if(opts.length===1)return send({k:'det',i,to:n,t:opts[0].t});
+  const opts=L.map(e=>({t:e.t,lab:e.t==='launch'?'Police launch (power)':`${TN[e.t]}${isAtal(d.p,e.to,e.t)?' via Atal Setu':''}${e.via!=null?' express':''} · ${tcost(P,i,e.t,r,e.to)===0?'free':tcost(P,i,e.t,r,e.to)+' ticket'+(tcost(P,i,e.t,r,e.to)===1?'':'s')} (${d.tk[TY.indexOf(e.t)]} left)`}));
+  if(opts.length===1&&!isAtal(d.p,n,opts[0].t))return send({k:'det',i,to:n,t:opts[0].t});
   chooser(cx,cy,`Go to ${nm(n)} by…`,opts,t=>send({k:'det',i,to:n,t}));
 }
 function chooser(cx,cy,title,opts,cb){
@@ -902,7 +908,7 @@ function renderCity(p,R){
   if(E)h+=`<div class="evc ${E.k}"><b>${esc(E.name)}</b>${esc(E.d)}<small>Rounds ${p.ev.from}–${p.ev.to}. Closed routes are crossed out in red.</small></div>`;
   else if(o.ev&&!p.over)h+=`<div class="note">No disruptions right now. Trouble can strike at the start of any round.</div>`;
   if(o.rush&&!p.over){const ru=LEN[o.len].rush;
-    if(isRush(p,R))h+=`<div class="evc rush"><b>Rush hour</b>Trains run express: one train ticket goes up to 2 stops. Detectives pay 2 taxi tickets per taxi ride.</div>`;
+    if(isRush(p,R))h+=`<div class="evc rush"><b>Rush hour</b>Trains run express: one train ticket goes up to 2 stops. Detectives pay 2 taxi tickets per ordinary taxi ride; Atal Setu costs 4.</div>`;
     else{const nx=ru.find(x=>x>R);h+=`<div class="note">${nx?`Rush hour starts in round ${nx}.`:'No more rush hours today.'}</div>`}}
   const nk=nakaOn(p,R);if(nk&&!p.over)h+=`<div class="evc naka"><b>Naka bandi at ${esc(nm(p.naka.at))}</b>Bhoot can’t enter the ringed spots through round ${p.naka.to}.</div>`;
   if(p.cctv)h+=`<div class="note">CCTV saw Bhoot at ${esc(nm(p.cctv.p))} in round ${p.cctv.r}.</div>`;
@@ -1086,7 +1092,7 @@ $('#iName').value=myName;
 /* Online rooms for when the page is hosted anywhere other than Claude (e.g. GitHub Pages).
    Messages travel through a free public MQTT server over a secure web socket; the host's browser runs the game. */
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
-const TOPIC='mumbai-yard/v1/';
+const TOPIC='mumbai-yard/v2/';
 const rid=()=>Math.random().toString(36).slice(2,10);
 const enc=o=>JSON.stringify(o),dec=b=>{try{const t=b.toString();return t?JSON.parse(t):null}catch(e){return null}};
 function loadMqtt(){return new Promise((res,rej)=>{if(window.mqtt)return res();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';sc.onload=()=>res();sc.onerror=()=>rej({code:'no-lib'});document.head.appendChild(sc)})}
@@ -1276,7 +1282,7 @@ function renderLobby(p){
   lob.innerHTML=h;
   $('#bCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(code).then(()=>{$('#bCopy').textContent='Copied'},()=>{})};
   const bl=$('#bLink');if(bl)bl.onclick=()=>{const u=inviteLink();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{bl.textContent='Link copied'},()=>{prompt('Send this link to your friends:',u)})};
-  $('#bLeave').onclick=()=>{leaveRoom();G=null;P=null;$('#cityS').hidden=true;gEv.innerHTML='';turnRt=null;drawRoutes(null,null);$('#start').hidden=false;$('#status').innerHTML='<div><small>Mumbai Yard</small><strong>Pick a game to begin</strong></div>';$('#feed').innerHTML='';detTok.forEach(t=>t.style.display='none');fxTok.style.display='none';ghost.style.display='none';gHi.innerHTML='';gSus.innerHTML='';$('#banner').hidden=true};
+  $('#bLeave').onclick=()=>{leaveRoom();G=null;P=null;$('#cityS').hidden=true;gEv.innerHTML='';turnRt=null;drawRoutes(null,null);$('#start').hidden=false;$('#status').innerHTML='<div><small>Last Local — A Mumbai Chase</small><strong>Pick a game to begin</strong></div>';$('#feed').innerHTML='';detTok.forEach(t=>t.style.display='none');fxTok.style.display='none';ghost.style.display='none';gHi.innerHTML='';gSus.innerHTML='';$('#banner').hidden=true};
   lob.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>seatOp(b.dataset.op,+b.dataset.s));
   lob.querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>{const k=+b.dataset.kick;if(k===5)G.fxSeat=null;else G.seats[k]=null;commit()});
   const bs=$('#bStart');if(bs)bs.onclick=()=>{const fs=G.fxSeat||null;G=newGame('det',G.seats.slice());G.fxSeat=fs;
