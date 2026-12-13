@@ -31,11 +31,12 @@ header .sp{flex:1}
 .hb{background:transparent;border:1.5px solid #555;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px}
 .hb:hover{border-color:var(--yel);color:var(--yel)}
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
+#mapcol{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0}
 #mapw{position:relative;background:var(--sea);overflow:hidden;min-height:420px;touch-action:none}
 #map{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 #zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
 #zoom button{min-width:44px;height:44px;padding:0 8px;border-radius:10px;border:0;background:var(--card);box-shadow:0 2px 8px #0004;font-size:20px;font-weight:700}
-#key{position:absolute;left:10px;bottom:10px;background:var(--card);border-radius:10px;padding:8px 10px;font-size:12.5px;display:flex;gap:10px;flex-wrap:wrap;box-shadow:0 2px 8px #0003;max-width:calc(100% - 80px)}
+#key{position:relative;background:var(--card);padding:10px 14px;font-size:12.5px;display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line)}
 #key span{display:flex;align-items:center;gap:5px}
 #key b{display:inline-block;width:20px;height:4px;border-radius:2px}
 aside{background:var(--card);border-left:1px solid var(--line);overflow:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:14px}
@@ -137,7 +138,7 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
 .rules h3{margin-top:12px}.rules ul{margin:4px 0;padding-left:20px}.rules li{margin:3px 0}
 /* Cartographic surface: decorative layers never intercept game input. */
 #mapw{box-shadow:inset 0 0 60px #123d4720}
-#key{border:1px solid var(--line);padding:10px 14px;gap:14px;box-shadow:0 4px 18px #17394020}
+#key{border-radius:0;box-shadow:none}
 #zoom button{border:1px solid var(--line);box-shadow:0 4px 16px #17394025}
 .map-art{pointer-events:none}
 .coast-shelf{fill:none;stroke:var(--sea2);stroke-width:22;opacity:.28;stroke-linejoin:round}
@@ -192,7 +193,7 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ghost circle{stroke:#fff}}
 @media (prefers-reduced-motion:reduce){.tok{transition:none}.hl,.tok.act .halo{animation:none}}
 @media (max-width:900px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}#mapw{aspect-ratio:1100/780;min-height:340px}aside{border-left:0;border-top:1px solid var(--line)}header h1{font-size:24px}}
-@media (max-width:520px){#key{display:none}.hb{padding:6px 10px}}
+@media (max-width:520px){#key{font-size:11px;padding:8px 10px;gap:6px 12px}.hb{padding:6px 10px}}
 </style>
 </head>
 <body>
@@ -205,10 +206,10 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
   <claude-share></claude-share>
 </header>
 <main>
+  <div id="mapcol">
   <div id="mapw">
     <svg id="map" viewBox="0 0 1100 780" preserveAspectRatio="xMidYMid meet" aria-label="Map of Mumbai"></svg>
     <div id="zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit" aria-label="Show whole city" style="font-size:13px">City</button><button id="zFoc" aria-label="Focus on piece to move" style="font-size:13px">Turn</button></div>
-    <div id="key"><span><b style="background:var(--taxi)"></b>Taxi · Atal Setu: 4 tickets</span><span><b style="background:var(--red)"></b>BEST bus</span><span><b style="background:#29337d;height:6px"></b>Local / Metro</span><span><b style="background:repeating-linear-gradient(90deg,#1e7493 0 5px,transparent 5px 9px)"></b>Ferry</span></div>
     <div id="banner" hidden></div>
     <div id="chooser" hidden></div>
     <div class="ov" id="start">
@@ -293,6 +294,8 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
         </ul>
       </div>
     </div>
+  </div>
+    <div id="key" role="group" aria-label="Transport legend"><span><b style="background:var(--taxi)"></b>Taxi · Atal Setu: 4 tickets</span><span><b style="background:var(--red)"></b>BEST bus</span><span><b style="background:#29337d;height:6px"></b>Local / Metro</span><span><b style="background:repeating-linear-gradient(90deg,#1e7493 0 5px,transparent 5px 9px)"></b>Ferry</span></div>
   </div>
   <aside id="side">
     <div id="rbar" hidden>
@@ -412,8 +415,31 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 /* ---------- draw map ---------- */
 const svg=$('#map');
-const PATH=pts=>pts.map(([la,lo],j)=>{const [x,y]=PJ(la,lo);return(j?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join('');
-const P2=pts=>PATH(pts)+'Z';
+// Round polygon corners without overshooting the coastline or narrow creeks.
+function terrainPath(pts,closed=false){
+  const p=pts.map(([la,lo])=>PJ(la,lo)),mix=(a,b)=>a.map((v,k)=>v+(b[k]-v)*.2),xy=a=>a.map(v=>v.toFixed(1)).join(',');
+  if(p.length<2)return '';
+  let d='M'+xy(closed?mix(p[0],p[1]):p[0]);
+  for(let j=1;j<(closed?p.length+1:p.length-1);j++){
+    const a=p[(j-1)%p.length],b=p[j%p.length],c=p[(j+1)%p.length];
+    d+='L'+xy(mix(b,a))+'Q'+xy(b)+' '+xy(mix(b,c));
+  }
+  return d+(closed?'Z':'L'+xy(p[p.length-1]));
+}
+const PATH=pts=>terrainPath(pts);
+const P2=pts=>terrainPath(pts,true);
+// One shared geometry keeps base routes, highlights, closures and replays aligned.
+function routePath(from,to,t,extra=0){
+  if(t==='ferry'||t==='launch')return FP(N[from],N[to]);
+  const a=Math.min(from,to),b=Math.max(from,to),A=N[a],B=N[b];
+  const order={train:0,bus:1,taxi:2},types=[...new Set(nb[a].filter(e=>e.to===b&&e.t!=='ferry').map(e=>e.t))].sort((x,y)=>order[x]-order[y]);
+  const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+  const o=(types.indexOf(t)-(types.length-1)/2)*4+extra;
+  const x=A.x+nx*o,y=A.y+ny*o,X=B.x+nx*o,Y=B.y+ny*o;
+  if(isAtal(a,b,t))return `M${x},${y}L${X},${Y}`;
+  const bend=Math.min(12,L*.09)*(a%2?1:-1);
+  return `M${x},${y}Q${(x+X)/2+nx*bend},${(y+Y)/2+ny*bend} ${X},${Y}`;
+}
 const LAND1=[[19.27,72.795],[19.225,72.781],[19.15,72.781],[19.137,72.803],[19.115,72.813],[19.085,72.819],[19.062,72.818],[19.048,72.813],[19.04,72.826],[19.044,72.836],[19.036,72.833],[19.02,72.824],[19.005,72.809],[18.995,72.815],[18.985,72.814],[18.978,72.802],[18.966,72.804],[18.958,72.792],[18.950,72.792],[18.943,72.800],[18.952,72.812],[18.946,72.818],[18.935,72.82],[18.925,72.816],[18.912,72.814],[18.893,72.807],[18.886,72.812],[18.9,72.826],[18.916,72.834],[18.93,72.844],[18.95,72.852],[18.965,72.855],[18.985,72.86],[19.005,72.868],[19.02,72.878],[18.995,72.892],[18.995,72.925],[19.02,72.945],[19.05,72.952],[19.08,72.968],[19.12,72.955],[19.15,72.958],[19.19,72.983],[19.27,72.983]];
 const LAND2=[[19.27,72.993],[19.19,72.993],[19.15,72.988],[19.1,72.986],[19.06,72.985],[19.03,72.993],[19.0,72.99],[18.97,72.968],[18.945,72.94],[18.9,72.945],[18.87,72.96],[18.87,73.08],[19.27,73.08]];
 const RIVERS=[
@@ -520,7 +546,7 @@ function drawMap(){
     const [a,b]=key.split('-').map(Number),ts=pairs[key].sort((p,q)=>ord[p]-ord[q]);
     const A=N[a],B=N[b],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
     ts.forEach((t,j)=>{const o=(j-(ts.length-1)/2)*4;
-      const d=`M${(A.x+nx*o).toFixed(1)},${(A.y+ny*o).toFixed(1)}L${(B.x+nx*o).toFixed(1)},${(B.y+ny*o).toFixed(1)}`;
+      const d=routePath(a,b,t);
       if(isAtal(a,b,t)){
         const bridge=el('g',{'aria-label':'Atal Setu · 4 taxi tickets'},layers[t]);
         for(const cls of ['atal-deck','atal-road','atal-centre'])el('path',{d,class:cls},bridge);
@@ -884,11 +910,9 @@ function ctlName(p,i){
 }
 function drawRoutes(from,list){
   gRt.innerHTML='';edgeG.classList.toggle('dim',!!(list&&list.length));if(!list)return;
-  const off={train:-3,bus:0,taxi:3,ferry:0};
   for(const e of list){if(e.t==='launch')continue;const A=N[from],B=N[e.to];let d;
-    if(e.via!=null){const M=N[e.via];d=`M${A.x},${A.y}L${M.x},${M.y}L${B.x},${B.y}`}
-    else if(e.t==='ferry')d=FP(A,B);
-    else{const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,o=off[e.t],nx=-dy/L*o,ny=dx/L*o;d=`M${A.x+nx},${A.y+ny}L${B.x+nx},${B.y+ny}`}
+    if(e.via!=null)d=routePath(from,e.via,e.t)+' '+routePath(e.via,e.to,e.t);
+    else d=routePath(from,e.to,e.t);
     el('path',{d,class:'rt '+e.t},gRt)}
 }
 let turnRt=null,hovN=null;
@@ -896,7 +920,7 @@ function drawEv(p,R){
   gEv.innerHTML='';if(!p||p.ph!=='play'||p.over)return;
   const E=evOn(p,R);
   if(E){if(E.zi)for(const n of E.zi)el('circle',{cx:N[n].x,cy:N[n].y,r:30,class:'ez '+E.k},gEv);
-    for(const e of EL)if(blk(p,{to:e.b,t:e.t,l:e.l},e.a,R)){const A=N[e.a],B=N[e.b],d=e.t==='ferry'?FP(A,B):`M${A.x},${A.y}L${B.x},${B.y}`;el('path',{d,class:'eb0'},gEv);el('path',{d,class:'eb'},gEv)}}
+    for(const e of EL)if(blk(p,{to:e.b,t:e.t,l:e.l},e.a,R)){const A=N[e.a],B=N[e.b],d=routePath(e.a,e.b,e.t);el('path',{d,class:'eb0'},gEv);el('path',{d,class:'eb'},gEv)}}
   const nk=nakaOn(p,R);if(nk)for(const n of nk)el('circle',{cx:N[n].x,cy:N[n].y,r:17,class:'nk'},gEv);
 }
 function renderCity(p,R){
@@ -1012,7 +1036,7 @@ function rpTick(){
   const s=RP.steps[RP.k++],j=s.w+1,from=RP.pos[j],A=N[from],B=N[s.to];
   if(s.w===-1)RP.round++;
   const o=(j-2.5)*2.6,dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,nx=-dy/L*o,ny=dx/L*o;
-  const d=s.t==='ferry'||s.t==='launch'?FP({x:A.x+nx,y:A.y+ny},{x:B.x+nx,y:B.y+ny}):`M${A.x+nx},${A.y+ny}L${B.x+nx},${B.y+ny}`;
+  const d=routePath(from,s.to,s.t,s.t==='taxi'&&isAtal(from,s.to,s.t)?0:o);
   const g=el('g',{class:'rpg'},gRep);
   el('path',{d,class:'rpu',stroke:s.w===-1?'#111':DCOL[s.w]},g);el('path',{d,class:'rp '+s.t},g);
   RP.pos[j]=s.to;const tok=s.w===-1?fxTok:detTok[s.w];
