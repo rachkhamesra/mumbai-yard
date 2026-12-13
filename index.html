@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mumbai Yard</title>
+<meta name="claude:search" content="Mumbai Yard is a hidden-movement chase board game played on a map of Mumbai. Five detectives hunt a fugitive called Bhoot, who travels unseen by taxi, BEST bus, local train and ferry across the city's creeks and harbour and surfaces only on certain rounds. Play solo as the detectives or as Bhoot against the computer, pass and play with friends on one screen, or online co-op with up to five players sharing the detectives.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f0e8,#121316);--ink:light-dark(#141518,#edece7);--mut:light-dark(#5b5d64,#a4a5aa);
+--card:light-dark(#fff,#1c1e22);--line:light-dark(#dcd6c9,#30333a);
+--sea:light-dark(#1e7493,#0d3240);--sea2:light-dark(#2a87a6,#12404f);--land:light-dark(#efe8d8,#292b2e);--park:light-dark(#d9e3c4,#2c3a2c);
+--yel:#f7c600;--red:#d4202a;--rail:light-dark(#29337d,#9aa6ff);--taxi:light-dark(#a87f00,#f7c600);--fer:light-dark(#fff,#bfe9f7);
+--node:light-dark(#fff,#e9e7e0);--nodeS:light-dark(#1d1e22,#0c0d0f);--halo:light-dark(#efe8d8,#292b2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Work Sans",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+header{background:#111;color:#fff;display:flex;align-items:center;gap:12px;padding:8px 14px;flex-wrap:wrap;border-bottom:6px solid var(--yel);background-image:repeating-linear-gradient(90deg,#111 0 22px,#111 22px 44px)}
+header h1{font:800 30px/1 "Baloo 2",sans-serif;margin:0;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
+header h1 i{display:inline-block;width:30px;height:20px;background:var(--yel);border-radius:4px 4px 2px 2px;position:relative;font-style:normal}
+header h1 i:after{content:"";position:absolute;left:4px;right:4px;bottom:6px;height:4px;background:repeating-linear-gradient(90deg,#111 0 4px,var(--yel) 4px 8px)}
+header .sp{flex:1}
+.hb{background:transparent;border:1.5px solid #555;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px}
+.hb:hover{border-color:var(--yel);color:var(--yel)}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
+#mapw{position:relative;background:var(--sea);overflow:hidden;min-height:420px;touch-action:none}
+#map{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+#zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+#zoom button{min-width:44px;height:44px;padding:0 8px;border-radius:10px;border:0;background:var(--card);box-shadow:0 2px 8px #0004;font-size:20px;font-weight:700}
+#key{position:absolute;left:10px;bottom:10px;background:var(--card);border-radius:10px;padding:8px 10px;font-size:12.5px;display:flex;gap:10px;flex-wrap:wrap;box-shadow:0 2px 8px #0003;max-width:calc(100% - 80px)}
+#key span{display:flex;align-items:center;gap:5px}
+#key b{display:inline-block;width:20px;height:4px;border-radius:2px}
+aside{background:var(--card);border-left:1px solid var(--line);overflow:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:14px}
+h2{font:700 20px/1.1 "Baloo 2",sans-serif;margin:0}
+h3{font:700 15px/1.2 "Work Sans",sans-serif;margin:0 0 6px}
+.status{border-radius:12px;padding:12px 14px;background:#111;color:#fff;display:flex;gap:10px;align-items:center}
+.status .who{width:16px;height:16px;border-radius:50%;flex:none;border:2px solid #fff}
+.status small{display:block;color:#bbb;font-size:13px}
+.status strong{font:700 17px/1.25 "Work Sans",sans-serif}
+.mine{background:var(--yel);color:#111}.mine small{color:#333}.mine .who{border-color:#111}
+.trail{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+.tc{aspect-ratio:1/1.15;border-radius:6px;border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1;position:relative;color:var(--mut)}
+.tc b{font-size:14px;color:inherit}
+.tc.rv{border:2.5px solid var(--yel)}
+.tc.now{outline:2px dashed var(--ink);outline-offset:1px}
+.tc.T{background:var(--yel);color:#111;border-color:#c9a000}.tc.B{background:var(--red);color:#fff;border-color:var(--red)}.tc.R{background:#29337d;color:#fff;border-color:#29337d}.tc.F{background:#1e7493;color:#fff;border-color:#1e7493}.tc.H{background:#111;color:#fff;border-color:#111}
+.tc.rv.T,.tc.rv.B,.tc.rv.R,.tc.rv.F,.tc.rv.H{border-color:var(--yel)}
+.seen{font-size:13px;color:var(--mut);margin-top:6px}
+.det{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.det .dot{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--nodeS)}
+.det.act{background:linear-gradient(90deg,color-mix(in srgb,var(--yel) 25%,transparent),transparent)}
+.det .nm{font-weight:600;line-height:1.2}.det .nm small{display:block;font-weight:400;color:var(--mut);font-size:12.5px}
+.tks{display:flex;gap:3px;grid-column:2/4}
+.tk{font-size:12px;font-weight:600;border-radius:5px;padding:1px 6px;min-width:34px;text-align:center}
+.tk.taxi{background:var(--yel);color:#111}.tk.bus{background:var(--red);color:#fff}.tk.train{background:#29337d;color:#fff}.tk.ferry{background:#1e7493;color:#fff}.tk.hidden{background:#111;color:#fff}.tk.dbl{background:var(--ink);color:var(--bg)}
+.tk.z{opacity:.35}
+.take{border:1.5px solid var(--line);background:transparent;border-radius:8px;padding:4px 10px;min-height:34px;font-size:13px}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:#111}
+.feed{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:3px;margin:0;padding:0;list-style:none}
+.feed li:first-child{color:var(--ink)}
+.btn{background:#111;color:#fff;border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600}
+.btn.y{background:var(--yel);color:#111}
+.btn.o{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:color-mix(in srgb,#000 35%,transparent);z-index:5;overflow:auto}
+.ov[hidden]{display:none}
+.card{background:var(--card);border-radius:18px;padding:22px;max-width:620px;width:100%;box-shadow:0 20px 50px #0006;max-height:100%;overflow:auto}
+.card h2{font-size:40px;line-height:1.05}
+.card p{margin:6px 0 14px;color:var(--mut)}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.mode{border:2px solid var(--line);border-radius:14px;padding:14px;text-align:left;background:transparent;display:flex;flex-direction:column;gap:4px;min-height:110px}
+.mode:hover{border-color:var(--yel)}
+.seg.on{background:#111;color:#fff;border-color:#111}
+.cnt{width:44px;padding:0}
+.hnames{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+#curtain{background:#111;z-index:6}
+#curtain .card{text-align:center}
+#curtain h2{font-size:34px}
+.mode b{font:700 19px/1.1 "Baloo 2",sans-serif}
+.mode span{color:var(--mut);font-size:13.5px}
+.online{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.code{font:800 34px/1 "Baloo 2",sans-serif;letter-spacing:4px}
+.note{font-size:13px;color:var(--mut)}
+#chooser{position:absolute;z-index:4;background:var(--card);border-radius:12px;box-shadow:0 8px 24px #0006;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:170px}
+#chooser[hidden]{display:none}
+#chooser .tk{font-size:14px;padding:10px 12px;border:0;border-radius:8px;text-align:left;min-height:42px}
+#chooser p{margin:0 4px 2px;font-size:13px;color:var(--mut)}
+#banner{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:3;background:#111;color:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 8px 24px #0006;display:flex;gap:12px;align-items:center;max-width:calc(100% - 90px);flex-wrap:wrap}
+#banner[hidden]{display:none}
+.rpg{animation:rpin .45s ease-out}
+@keyframes rpin{from{opacity:0}}
+.rpu{fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
+.rp{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.rp.taxi{stroke:var(--taxi)}.rp.bus{stroke:var(--red);stroke-dasharray:8 4}.rp.train{stroke:var(--rail);stroke-width:5}.rp.ferry{stroke:#fff;stroke-dasharray:6 5}.rp.launch{stroke:#b89cff;stroke-dasharray:3 4}
+#map.replay .nd .ring,#map.replay .nd .bh,#map.replay .nd .anc{display:none}
+#rbar{background:#111;color:#fff;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;border:3px solid var(--yel)}
+#rbar[hidden]{display:none}
+#rbar .btn{min-height:36px;padding:6px 10px;color:#fff;border-color:#555}
+.rpt{font:800 20px/1 "Baloo 2",sans-serif;color:var(--yel);margin-right:4px}
+#rpCap{font-size:14px;min-height:20px}
+.rleg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#ccc}.rleg span{display:flex;align-items:center;gap:5px}
+.lt{display:inline-block;width:22px;height:0;border-top:4px solid}
+.lt.taxi{border-color:var(--yel)}.lt.bus{border-top-style:dashed;border-color:var(--red)}.lt.train{border-color:#5a68d8;border-top-width:5px}.lt.ferry{border-top-style:dashed;border-color:#fff}.lt.launch{border-top-style:dotted;border-color:#b89cff}
+#key[hidden]{display:none}
+#banner strong{font:800 22px/1.1 "Baloo 2",sans-serif;color:var(--yel)}
+.opts{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:color-mix(in srgb,var(--yel) 10%,transparent)}
+.otog{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px}
+.otog label{display:flex;gap:8px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;background:var(--card)}
+.otog input{width:18px;height:18px;margin:2px 0 0;accent-color:#111;flex:none}
+.otog b{display:block;font-size:14px;line-height:1.2}.otog span{font-size:12.5px;color:var(--mut);line-height:1.3}
+.olab{min-width:84px;font-size:13px;color:var(--mut)}
+.osb{background:transparent;color:var(--ink);border:1.5px solid var(--line);border-radius:9px;padding:5px 12px;min-height:36px;font-size:14px}
+.osb.on{background:#111;color:#fff;border-color:#111}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}.chip{font-size:12px;border:1.5px solid var(--line);border-radius:999px;padding:0 8px;color:var(--mut)}
+#cityS[hidden]{display:none}#cityS{display:flex;flex-direction:column;gap:6px}#cityS h3{margin:0}
+.evc{border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.35;border-left:5px solid #888;background:color-mix(in srgb,#888 12%,transparent)}
+.evc b{display:block;font-size:14px}.evc small{display:block;color:var(--mut);margin-top:2px}
+.evc.flood{border-color:#3d8bff;background:color-mix(in srgb,#3d8bff 14%,transparent)}.evc.crowd{border-color:#ff8a00;background:color-mix(in srgb,#ff8a00 14%,transparent)}
+.evc.storm,.evc.block,.evc.strike,.evc.naka{border-color:#d4202a;background:color-mix(in srgb,#d4202a 10%,transparent)}
+.evc.rush{border-color:#ef8a12;background:color-mix(in srgb,#ef8a12 16%,transparent)}
+.tc.ru:after{content:"";position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;background:#ef8a12}
+.pwr{grid-column:2/4;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--mut);line-height:1.3}
+.pwb{border:0;background:#7b4fd8;color:#fff;border-radius:8px;padding:5px 10px;min-height:34px;font-size:13px;font-weight:600}
+.pwb.on{background:var(--yel);color:#111}
+.pwc{font-size:12px;border:1.5px dashed #7b4fd8;border-radius:6px;padding:0 7px;color:var(--ink)}.pwc.used{opacity:.45;text-decoration:line-through}
+.rules h3{margin-top:12px}.rules ul{margin:4px 0;padding-left:20px}.rules li{margin:3px 0}
+/* svg */
+.land{fill:var(--land)}.park{fill:var(--park)}
+.river{fill:none;stroke:var(--sea2);stroke-linecap:round;stroke-linejoin:round}
+.e-taxi{stroke:var(--taxi);stroke-width:1.3;fill:none;opacity:.85}
+.e-bus{stroke:var(--red);stroke-width:1.6;fill:none;stroke-dasharray:7 3;opacity:.85}
+.e-train{stroke:var(--rail);stroke-width:3.6;fill:none;stroke-linecap:round}
+.e-train2{stroke:var(--land);stroke-width:1;fill:none;stroke-dasharray:2.5 3.5}
+.e-ferry{stroke:var(--fer);stroke-width:1.8;fill:none;stroke-dasharray:5 5;opacity:.95}
+.nd .hit{fill:transparent}
+#map g.dim{opacity:.22;transition:opacity .15s}
+.rt{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:5;pointer-events:none}
+.rt.taxi{stroke:var(--taxi)}.rt.bus{stroke:var(--red)}.rt.train{stroke:var(--rail);stroke-width:6}.rt.ferry{stroke:var(--fer);stroke-dasharray:7 5}
+.ez{opacity:.3;pointer-events:none}.ez.flood{fill:#3d8bff}.ez.crowd{fill:#ff8a00}
+.eb0{stroke:var(--land);stroke-width:6;fill:none;opacity:.8;pointer-events:none}
+.eb{stroke:#d4202a;stroke-width:2.5;fill:none;stroke-dasharray:3 4;pointer-events:none}
+.nk{fill:none;stroke:#d4202a;stroke-width:3;stroke-dasharray:6 4;pointer-events:none}
+.nd .dot{fill:var(--node);stroke:var(--nodeS);stroke-width:1.8}
+.nd .ring{fill:none;stroke:var(--rail);stroke-width:3}
+.nd .bh{fill:var(--red)}
+.nd .anc{fill:#1e7493;stroke:var(--node);stroke-width:1.5}
+.lbl{font:600 13px "Work Sans",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
+.sea-lbl{font:italic 600 16px "Work Sans",sans-serif;fill:#fff;opacity:.55;letter-spacing:3px}
+.hl{fill:none;stroke:var(--yel);stroke-width:4;animation:pulse 1.1s ease-in-out infinite;pointer-events:none}
+.hl2{fill:var(--yel);opacity:.25;pointer-events:none}
+.sus{fill:#ff7a1a;stroke:#fff;stroke-width:1.5;pointer-events:none}
+@keyframes pulse{50%{stroke-width:2;opacity:.6}}
+.tok{transition:transform .55s cubic-bezier(.5,.1,.3,1);pointer-events:none}
+.tok circle{stroke:#fff;stroke-width:3}
+.tok text{font:800 11px "Work Sans",sans-serif;fill:#fff;text-anchor:middle}
+.tok.act .halo{fill:none;stroke:var(--yel);stroke-width:4;animation:pulse 1.1s infinite}
+.ghost circle{fill:none;stroke:#111;stroke-width:3;stroke-dasharray:5 4}
+:root[data-theme=dark] .ghost circle{stroke:#fff}
+.ghost text{font:700 12px "Work Sans",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:3px;text-anchor:middle}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ghost circle{stroke:#fff}}
+@media (prefers-reduced-motion:reduce){.tok{transition:none}.hl,.tok.act .halo{animation:none}}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}#mapw{aspect-ratio:1100/780;min-height:340px}aside{border-left:0;border-top:1px solid var(--line)}header h1{font-size:24px}}
+@media (max-width:520px){#key{display:none}.hb{padding:6px 10px}}
+</style>
+</head>
+<body>
+<header>
+  <h1><i></i>Mumbai Yard</h1>
+  <div class="sp"></div>
+  <button class="hb" id="bNew">New game</button>
+  <button class="hb" id="bRules">How to play</button>
+  <claude-people></claude-people>
+  <claude-share></claude-share>
+</header>
+<main>
+  <div id="mapw">
+    <svg id="map" viewBox="0 0 1100 780" preserveAspectRatio="xMidYMid meet" aria-label="Map of Mumbai"></svg>
+    <div id="zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit" aria-label="Show whole city" style="font-size:13px">City</button><button id="zFoc" aria-label="Focus on piece to move" style="font-size:13px">Turn</button></div>
+    <div id="key"><span><b style="background:var(--taxi)"></b>Taxi</span><span><b style="background:var(--red)"></b>BEST bus</span><span><b style="background:#29337d;height:6px"></b>Local / Metro</span><span><b style="background:repeating-linear-gradient(90deg,#1e7493 0 5px,transparent 5px 9px)"></b>Ferry</span></div>
+    <div id="banner" hidden></div>
+    <div id="chooser" hidden></div>
+    <div class="ov" id="start">
+      <div class="card">
+        <h2>Bhoot is loose in Mumbai</h2>
+        <p>Five detectives hunt a fugitive who rides kaali-peeli taxis, BEST buses, local trains and harbour ferries, and only shows his face on set rounds. Pick your rules, then how you want to play.</p>
+        <div class="opts">
+          <div class="otog">
+            <label><input type="checkbox" data-o="ev"><span><b>Mumbai events</b>Floods, mega blocks, strikes and festival crowds close routes for a round or two.</span></label>
+            <label><input type="checkbox" data-o="rush"><span><b>Rush hour</b>At set rounds trains run express (2 stops), taxis cost detectives 2 tickets and Bhoot's rides are hidden in the crowds.</span></label>
+            <label><input type="checkbox" data-o="pow"><span><b>Detective powers</b>Each detective gets one special move per game.</span></label>
+          </div>
+          <div class="row"><span class="olab">Computer</span><button class="osb" data-k="diff" data-v="easy">Easy</button><button class="osb" data-k="diff" data-v="normal">Normal</button><button class="osb" data-k="diff" data-v="hard">Hard</button></div>
+          <div class="row"><span class="olab">Length</span><button class="osb" data-k="len" data-v="quick">Quick · 15 rounds</button><button class="osb" data-k="len" data-v="std">Standard · 22 rounds</button></div>
+        </div>
+        <div class="modes">
+          <button class="mode" id="mDet"><b>Hunt solo</b><span>You run all five detectives against the computer's Bhoot.</span></button>
+          <button class="mode" id="mFug"><b>Play as Bhoot</b><span>Slip through the city past five computer detectives.</span></button>
+          <button class="mode" id="mHot"><b>Pass and play</b><span>2 to 6 people on this screen. One can be Bhoot; the rest share the detectives.</span></button>
+        </div>
+        <div id="hotForm" class="online" hidden>
+          <h3>Pass and play on this screen</h3>
+          <div class="row" style="margin-bottom:8px"><span class="note" style="min-width:110px">Bhoot is played by</span><button class="btn o seg" data-fx="1">A player</button><button class="btn o seg" data-fx="0">The computer</button></div>
+          <div id="hFxRow" style="margin-bottom:10px"><input type="text" id="hFx" maxlength="20" placeholder="Bhoot player's name"></div>
+          <div class="row" style="margin-bottom:8px"><span class="note" style="min-width:110px">Detective players</span><span class="row" id="hCount"></span></div>
+          <div id="hNames" class="hnames"></div>
+          <p class="note" id="hPlan" style="margin:8px 0"></p>
+          <div class="row"><button class="btn y" id="hGo">Start the chase</button><button class="btn o" id="hBack">Back</button></div>
+        </div>
+        <div class="online">
+          <h3>Online co-op, up to 5 players</h3>
+          <p class="note" id="onNote" style="margin:0 0 8px">Checking whether online play is available here…</p>
+          <div id="onForm" hidden>
+            <div class="row" style="margin-bottom:8px"><input type="text" id="iName" maxlength="20" placeholder="Your name" autocomplete="nickname" style="flex:1 1 160px"></div>
+            <div class="row">
+              <button class="btn y" id="bHost">Host a game</button>
+              <input type="text" id="iCode" maxlength="6" placeholder="Room code" autocapitalize="characters" style="flex:1 1 120px;text-transform:uppercase">
+              <button class="btn" id="bJoin">Join</button>
+            </div>
+            <p class="note" id="onErr" style="margin:8px 0 0"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ov" id="curtain" hidden><div class="card"><h2 id="cuT"></h2><p id="cuP"></p><button class="btn y" id="cuB"></button></div></div>
+    <div class="ov" id="rules" hidden>
+      <div class="card rules">
+        <div class="row" style="justify-content:space-between"><h2 style="font-size:30px">How to play</h2><button class="btn o" id="bRulesX">Close</button></div>
+        <h3>The chase</h3>
+        <ul>
+          <li>Bhoot moves first each round, unseen. Every move shows only the ticket he used on the trail.</li>
+          <li>On set rounds he must surface and his spot is revealed: rounds 3, 8, 13, 18 and 22 in a standard game, 3, 7, 11 and 15 in a quick one.</li>
+          <li>Then each detective moves once, in order. Two detectives can't share a spot.</li>
+          <li>Land a detective on Bhoot's spot to win. If Bhoot gets through the last round, or every detective runs out of tickets, Bhoot wins. If Bhoot is boxed in with no move, the detectives win.</li>
+        </ul>
+        <h3>Getting around</h3>
+        <ul>
+          <li>Each line on the map is a route. Taxis (yellow) go everywhere, BEST buses (red dashes) make longer hops, Local and Metro trains (blue rails) cover the most ground, and ferries (white dashes) cross the harbour and creeks.</li>
+          <li>In a standard game every detective starts with 13 taxi, 10 bus, 6 train and 2 ferry tickets (quick game: 9, 7, 4 and 2). Run out and that mode is closed to you.</li>
+          <li>Bhoot rides free, but also holds hidden tickets (any route, type kept secret) and double moves: 5 and 2 in a standard game, 4 and 1 in a quick one.</li>
+          <li>Hover over a spot to see every route out of it. On your turn, the routes you can take are drawn bold.</li>
+          <li>Bhoot always starts at one of 18 known hideouts. Turn on "Show where Bhoot could be" to see every spot that fits the trail so far.</li>
+        </ul>
+        <h3>Game options</h3>
+        <ul>
+          <li><b>Mumbai events:</b> at the start of a round there's a chance of trouble lasting two rounds. Floods and festival crowds close taxi and bus routes into the shaded spots, a mega block shuts one train line, a bus strike stops every bus, and a harbour storm stops every ferry. Closed routes are crossed out in red, for Bhoot and detectives alike.</li>
+          <li><b>Rush hour:</b> on the rounds marked with an orange dot, one train ticket can carry you up to 2 stops along the rails, a taxi ride costs detectives 2 tickets, and Bhoot vanishes into the crowds: his trail shows H for those rounds without using his hidden tickets.</li>
+          <li><b>Detective powers</b>, each usable once a game on that detective's turn, before moving: Rane's <i>Naka bandi</i> seals Rane's spot and every spot next to it for Bhoot's next move; Kadam's <i>Jugaad ride</i> makes the next ride free; Shaikh's <i>CCTV check</i> shows where Bhoot was 2 rounds ago; D'Souza's <i>Police launch</i> goes to any ferry pier; Iyer's <i>Informant</i> says roughly how many stops away Bhoot is. With powers on, Bhoot gets 2 extra hidden tickets and 1 extra double move.</li>
+          <li><b>Computer:</b> Easy, Normal or Hard sets how sharply the computer plays, whichever side it's on.</li>
+        </ul>
+        <h3>Pass and play</h3>
+        <ul>
+          <li>Up to 6 people share one screen: one plays Bhoot (or let the computer) and up to 5 split the detectives.</li>
+          <li>When it's Bhoot's turn the map is covered. Detectives look away while the Bhoot player reveals the map and moves, then the screen is handed back.</li>
+        </ul>
+        <h3>Online co-op</h3>
+        <ul>
+          <li>The host presses Host a game and sends friends the invite link (or the 4-letter code). Each friend opens the link on their own computer or phone, types a name and presses Join. Each player takes a detective; empty seats are played by the computer.</li>
+          <li>The host's browser runs the game, so the host should keep the page open until the game ends.</li>
+          <li>Players can take over a computer seat at any time, even mid-game.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside id="side">
+    <div id="rbar" hidden>
+      <div class="row"><strong class="rpt">Replay</strong><button class="btn o" id="rpPlay">Pause</button><button class="btn o" id="rpSpd">1×</button><button class="btn o" id="rpRe">Restart</button><button class="btn o" id="rpX">Close</button></div>
+      <div id="rpCap"></div>
+      <div class="rleg"><span><b class="lt taxi"></b>Taxi</span><span><b class="lt bus"></b>BEST bus</span><span><b class="lt train"></b>Train</span><span><b class="lt ferry"></b>Ferry</span><span><b class="lt launch"></b>Police launch</span><span>Outline = who moved</span></div>
+    </div>
+    <div class="status" id="status"><div><small>Mumbai Yard</small><strong>Pick a game to begin</strong></div></div>
+    <div id="lobby" hidden></div>
+    <section id="cityS" hidden></section>
+    <section id="trailS"><h3>Bhoot's trail</h3><div class="trail" id="trail"></div><div class="seen" id="seen"></div></section>
+    <section id="fxS"></section>
+    <section id="detS"><h3>Detectives</h3><div id="dets"></div></section>
+    <label class="tog"><input type="checkbox" id="cSus" checked> <span id="susLbl">Show where Bhoot could be</span></label>
+    <section><h3>Case log</h3><ul class="feed" id="feed"></ul></section>
+  </aside>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NS='http://www.w3.org/2000/svg';
+
+/* ---------- map data: [key, name, lat, lon, label side] ---------- */
+const NODES=[
+['nvn','Navy Nagar',18.897,72.812],['col','Colaba',18.907,72.822],['cuf','Cuffe Parade',18.916,72.819],['nar','Nariman Point',18.925,72.821],
+['gwy','Gateway of India',18.922,72.835],['kgh','Kala Ghoda',18.929,72.832],['chg','Churchgate',18.935,72.826],['frt','Fort',18.935,72.837],
+['cst','CSMT',18.941,72.837],['bal','Ballard Estate',18.946,72.844],['mdr','Marine Drive',18.944,72.821],['crw','Crawford Market',18.948,72.833],
+['kbd','Kalbadevi',18.952,72.826],['cho','Chowpatty',18.956,72.814],['wlk','Walkeshwar',18.948,72.799],['mal','Malabar Hill',18.958,72.803],
+['gir','Girgaon',18.958,72.823],['bhl','Bhuleshwar',18.956,72.832],['dng','Dongri',18.960,72.839],['fwf','Ferry Wharf',18.960,72.849],
+['grd','Grant Road',18.964,72.817],['tdo','Tardeo',18.970,72.811],['mcl','Mumbai Central',18.970,72.822],['kmt','Kamathipura',18.966,72.831],
+['mzg','Mazgaon',18.968,72.846],['bcd','Breach Candy',18.975,72.806],['agp','Agripada',18.977,72.827],['byc','Byculla',18.979,72.837],
+['rry','Reay Road',18.976,72.847],['hji','Haji Ali',18.982,72.812],['mhx','Mahalaxmi',18.987,72.823],['ctg','Cotton Green',18.987,72.845],
+['lpl','Lower Parel',18.996,72.831],['wor','Worli',19.003,72.816],['prl','Parel',19.004,72.841],['sew','Sewri',19.000,72.857],
+['ngn','Naigaon',19.011,72.849],['prb','Prabhadevi',19.015,72.829],['ddr','Dadar',19.020,72.843],['wdl','Wadala',19.017,72.864],
+['mtg','Matunga',19.028,72.851],['spk','Shivaji Park',19.029,72.835],['ahl','Antop Hill',19.030,72.866],['kgc',"King's Circle",19.036,72.857],
+['mhm','Mahim',19.041,72.842],['drv','Dharavi',19.045,72.856],['sio','Sion',19.045,72.869],['cbt','Chunabhatti',19.054,72.876],
+['bnd','Bandra',19.055,72.841],['bst','Bandstand',19.050,72.822],['plh','Pali Hill',19.066,72.828],['bkc','BKC',19.065,72.864],
+['krl','Kurla',19.068,72.882],['tlk','Tilak Nagar',19.065,72.894],['chb','Chembur',19.060,72.902],['mhl','Mahul',19.012,72.898],
+['trm','Trombay',19.004,72.917],['anu','Anushakti Nagar',19.038,72.918],['dnr','Deonar',19.050,72.912],['gvd','Govandi',19.058,72.925],
+['mnk','Mankhurd',19.048,72.934],['kal','Kalina',19.078,72.858],['scz','Santacruz',19.082,72.842],['khr','Khar',19.072,72.836],
+['juh','Juhu',19.101,72.826],['irl','Irla',19.092,72.838],['jvp','JVPD',19.108,72.836],['vlp','Vile Parle',19.099,72.849],
+['air','Airport',19.091,72.869],['vdv','Vidyavihar',19.081,72.898],['gkp','Ghatkopar',19.086,72.909],['skn','Saki Naka',19.103,72.888],
+['cdv','Chandivali',19.111,72.898],['mrl','Marol',19.117,72.880],['adh','Andheri',19.119,72.847],['pow','Powai',19.120,72.908],
+['vkh','Vikhroli',19.106,72.930],['iit','IIT Bombay',19.133,72.916],['knj','Kanjurmarg',19.129,72.933],['sez','SEEPZ',19.127,72.872],
+['fbg','Four Bungalows',19.128,72.826],['ver','Versova',19.135,72.813],['lkw','Lokhandwala',19.142,72.830],['osh','Oshiwara',19.150,72.840],
+['jog','Jogeshwari',19.137,72.850],['rmm','Ram Mandir',19.151,72.851],['gor','Goregaon',19.164,72.850],['arey','Aarey',19.153,72.879],
+['gwg','Bangur Nagar',19.169,72.835],['mdh','Madh Island',19.152,72.795],['aks','Aksa',19.178,72.795],['mlv','Malvani',19.190,72.821],
+['mrv','Marve',19.197,72.802],['mld','Malad',19.187,72.849],['dnd','Dindoshi',19.177,72.865],['chk','Charkop',19.208,72.833],
+['kdv','Kandivali',19.205,72.853],['bor','Borivali',19.229,72.857],['mno','Manori',19.215,72.792],['gri','Gorai',19.242,72.812],
+['dhs','Dahisar',19.250,72.861],['mgh','Magathane',19.232,72.876],['snp','National Park',19.222,72.902],['gbr','Ghodbunder',19.240,72.955],
+['thn','Thane',19.192,72.973],['mln','Mulund',19.172,72.955],['nhr','Nahur',19.155,72.945],['bhp','Bhandup',19.144,72.936],
+['arl','Airoli',19.157,73.003],['ghn','Ghansoli',19.124,73.006],['kpk','Kopar Khairane',19.100,73.008],['vsh','Vashi',19.077,73.002],
+['spd','Sanpada',19.062,73.012],['nrl','Nerul',19.033,73.018],['blp','Belapur',19.019,73.042],['jnp','JNPT',18.950,72.955],
+['elp','Elephanta',18.963,72.931]];
+const EDGES={
+taxi:`nvn-col nvn-cuf col-cuf col-gwy col-kgh cuf-nar nar-chg nar-mdr nar-kgh kgh-gwy kgh-chg kgh-frt gwy-frt chg-frt chg-mdr frt-cst frt-bal cst-bal cst-crw bal-fwf crw-kbd crw-bhl crw-dng kbd-mdr kbd-gir kbd-bhl mdr-cho cho-gir cho-wlk wlk-mal mal-cho mal-bcd mal-grd gir-grd gir-bhl bhl-dng bhl-kmt dng-fwf dng-mzg fwf-mzg grd-tdo grd-mcl grd-kmt tdo-bcd tdo-mcl mcl-kmt mcl-agp kmt-byc mzg-rry mzg-byc bcd-hji agp-byc agp-mhx byc-rry rry-ctg byc-ctg hji-mhx hji-wor mhx-lpl mhx-wor ctg-sew ctg-prl lpl-prl lpl-wor wor-prb lpl-prb prl-ngn ngn-ddr ngn-sew sew-wdl prb-ddr prb-spk ddr-spk ddr-mtg mtg-wdl mtg-kgc wdl-ahl ahl-kgc kgc-sio kgc-drv spk-mhm mhm-drv mhm-bnd drv-sio drv-bkc sio-cbt cbt-krl ahl-cbt cbt-tlk
+bnd-bst bnd-plh bst-plh plh-khr bnd-khr bnd-bkc bkc-kal kal-scz kal-air kal-krl bkc-krl khr-scz scz-irl irl-juh irl-vlp scz-vlp juh-jvp jvp-vlp jvp-adh juh-fbg vlp-air vlp-adh air-skn skn-mrl skn-cdv skn-krl krl-tlk tlk-chb krl-vdv vdv-gkp vdv-tlk chb-gkp chb-dnr chb-mhl mhl-trm trm-anu anu-dnr dnr-gvd gvd-mnk anu-mnk gkp-cdv cdv-pow gkp-pow gkp-vkh pow-iit iit-vkh iit-knj vkh-knj knj-bhp bhp-nhr nhr-mln mln-thn thn-gbr gbr-snp mrl-sez sez-arey adh-mrl adh-fbg fbg-ver ver-lkw lkw-osh fbg-lkw osh-gwg adh-jog jog-rmm rmm-gor rmm-osh jog-arey arey-pow arey-dnd gor-gwg gor-arey gor-mld gor-dnd gwg-mld gwg-mlv mld-mlv mld-dnd mlv-mrv mlv-chk aks-mrv aks-mdh mld-kdv dnd-kdv kdv-chk chk-bor kdv-bor kdv-snp bor-mgh mgh-dhs bor-dhs mgh-snp dhs-gbr gri-mno bhp-pow
+thn-arl arl-mln arl-ghn ghn-kpk kpk-vsh vsh-spd spd-nrl nrl-blp mnk-vsh jnp-blp`,
+bus:`col-chg col-cst nar-cst chg-cho cst-byc cst-mzg crw-mcl cho-bcd bcd-wor kgh-crw mcl-lpl byc-prl prl-ddr ddr-sio wor-bnd lpl-wor wdl-sew wdl-cbt sio-chb sio-krl ddr-bnd bnd-scz bnd-bkc bkc-krl bkc-kal krl-gkp scz-air air-adh adh-juh adh-mrl mrl-pow pow-gkp pow-arey arey-gor gor-mld mld-bor mld-mlv mlv-mrv bor-snp snp-thn thn-mln mln-bhp bhp-vkh vkh-gkp chb-mnk mnk-vsh vsh-nrl nrl-blp vsh-arl arl-thn adh-ver ver-lkw jog-arey trm-chb jnp-blp mal-mhx chb-anu gkp-skn skn-adh kgc-sio cdv-skn knj-iit vdv-chb juh-ver dhs-bor chk-mld aks-mlv kpk-ghn spd-vsh osh-gor plh-bst irl-adh dnd-kdv mgh-kdv tlk-dnr ngn-wdl agp-ctg gir-mcl frt-crw`,
+train:`chg-mdr mdr-gir gir-grd grd-mcl mcl-mhx mhx-lpl lpl-prb prb-ddr ddr-mhm mhm-bnd bnd-khr khr-scz scz-vlp vlp-adh adh-jog jog-rmm rmm-gor gor-mld mld-kdv kdv-bor bor-dhs
+cst-crw crw-byc byc-prl prl-ddr ddr-mtg mtg-sio sio-krl krl-vdv vdv-gkp gkp-vkh vkh-knj knj-bhp bhp-nhr nhr-mln mln-thn
+cst-dng dng-rry rry-ctg ctg-sew sew-wdl wdl-kgc kgc-mhm wdl-cbt cbt-krl krl-tlk tlk-chb chb-gvd gvd-mnk mnk-vsh vsh-spd spd-nrl nrl-blp
+thn-arl arl-ghn ghn-kpk kpk-vsh chb-mhl mhl-wdl wdl-ngn ngn-prl
+ver-fbg fbg-adh adh-mrl mrl-skn skn-gkp
+cuf-chg chg-frt frt-cst cst-kbd kbd-gir mcl-mhx mhx-wor wor-prb mhm-drv drv-bkc bkc-kal kal-scz scz-air air-mrl mrl-sez sez-arey
+fbg-lkw lkw-osh osh-gwg gwg-mlv mlv-chk chk-bor
+jog-arey arey-dnd dnd-kdv kdv-mgh mgh-snp snp-dhs`,
+ferry:`gwy-elp gwy-blp fwf-jnp elp-jnp trm-elp ver-mdh mrv-mno gri-bor bal-blp`};
+const FX_STARTS=['pow','juh','mhx','spk','chb','mld','thn','vsh','byc','khr','arey','wdl','gkp','kbd','osh','knj','tlk','plh'];
+const DET_STARTS=['col','cst','ddr','bnd','adh','bor','krl','vkh','mln','nrl','wor','sio','gor','scz','mrl','mcl','chb','arl','sew','gbr','lkw','tlk','dhs','mzg','kal','gvd'];
+const TK0=[13,10,6,2];const REVEAL=[3,8,13,18,22],MAXR=22;
+const DNAME=['Insp. Rane','SI Kadam','ACP Shaikh',"Insp. D'Souza",'SI Iyer'];
+const DCOL=['#2f6fde','#e04f86','#169c6a','#ef8a12','#7b4fd8'];
+const TY=['taxi','bus','train','ferry'];
+const TN={taxi:'Taxi',bus:'BEST bus',train:'Train',ferry:'Ferry',hidden:'Hidden'};
+const LET={taxi:'T',bus:'B',train:'R',ferry:'F',hidden:'H'};
+const FROM={T:'taxi',B:'bus',R:'train',F:'ferry',H:'hidden'};
+
+/* Map is turned on its side: north points right, the Arabian Sea is along the top. */
+const MW=1100,MH=780,PAD=26;
+// piecewise scale: the crowded island city and western belt get more room than Navi Mumbai
+const PW=(v,a,m,b,f)=>v<m?(v-a)/(m-a)*f:f+(v-m)/(b-m)*(1-f);
+const GX=la=>PAD+PW(la,18.886,19.07,19.258,.62)*(MW-2*PAD),GY=lo=>PAD+(lo<72.885?(lo-72.786)/.099*.58:lo<72.96?.58+(lo-72.885)/.075*.3:.88+(lo-72.96)/.088*.12)*(MH-2*PAD);
+const N=NODES.map(([k,name,la,lo],i)=>({i,k,name,ax:GX(la),ay:GY(lo),x:GX(la),y:GY(lo)}));
+(()=>{ // spread crowded spots apart, staying close to their real place
+  const DM=58;
+  for(let it=0;it<500;it++){
+    for(let a=0;a<N.length;a++)for(let b=a+1;b<N.length;b++){
+      const A=N[a],B=N[b];let dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy);
+      if(d<DM){if(d<.01){dx=.5;dy=.3;d=.58}const m=(DM-d)/d*.25;A.x-=dx*m;A.y-=dy*m;B.x+=dx*m;B.y+=dy*m}}
+    for(const n of N){n.x+=(n.ax-n.x)*.015;n.y+=(n.ay-n.y)*.015;
+      n.x=Math.min(MW-PAD,Math.max(PAD,n.x));n.y=Math.min(MH-PAD,Math.max(PAD,n.y))}
+  }
+})();
+// move coastlines and rivers with the spots near them
+const WARP=(x,y)=>{
+  const near=N.map(n=>[(n.ax-x)**2+(n.ay-y)**2,n]).sort((a,b)=>a[0]-b[0]).slice(0,6);
+  let wx=0,wy=0,ws=1/2500;
+  for(const [d2,n] of near){const w=1/(d2+150);wx+=w*(n.x-n.ax);wy+=w*(n.y-n.ay);ws+=w}
+  return[x+wx/ws,y+wy/ws];
+};
+const PJ=(la,lo)=>WARP(GX(la),GY(lo));
+const K={};N.forEach(n=>K[n.k]=n.i);
+const nb=N.map(()=>[]);const EL=[];
+for(const t of TY)EDGES[t].trim().split('\n').forEach((row,l)=>{for(const pr of row.trim().split(/\s+/)){
+  const [a,b]=pr.split('-').map(s=>K[s]);
+  if(a==null||b==null){console.warn('bad edge',pr);continue}
+  if(nb[a].some(e=>e.to===b&&e.t===t))continue;
+  nb[a].push({to:b,t,l});nb[b].push({to:a,t,l});EL.push({a,b,t,l});
+}});
+const D=N.map((_,s)=>{const d=Array(N.length).fill(99);d[s]=0;const q=[s];while(q.length){const u=q.shift();for(const e of nb[u])if(d[e.to]>d[u]+1){d[e.to]=d[u]+1;q.push(e.to)}}return d});
+const nm=i=>N[i]?N[i].name:'?';
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- draw map ---------- */
+const svg=$('#map');
+const PATH=pts=>pts.map(([la,lo],j)=>{const [x,y]=PJ(la,lo);return(j?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join('');
+const P2=pts=>PATH(pts)+'Z';
+const LAND1=[[19.27,72.795],[19.225,72.781],[19.15,72.781],[19.137,72.803],[19.115,72.813],[19.085,72.819],[19.062,72.818],[19.048,72.813],[19.04,72.826],[19.044,72.836],[19.036,72.833],[19.02,72.824],[19.005,72.809],[18.995,72.815],[18.985,72.814],[18.978,72.802],[18.966,72.804],[18.958,72.792],[18.950,72.792],[18.943,72.800],[18.952,72.812],[18.946,72.818],[18.935,72.82],[18.925,72.816],[18.912,72.814],[18.893,72.807],[18.886,72.812],[18.9,72.826],[18.916,72.834],[18.93,72.844],[18.95,72.852],[18.965,72.855],[18.985,72.86],[19.005,72.868],[19.02,72.878],[18.995,72.892],[18.995,72.925],[19.02,72.945],[19.05,72.952],[19.08,72.968],[19.12,72.955],[19.15,72.958],[19.19,72.983],[19.27,72.983]];
+const LAND2=[[19.27,72.993],[19.19,72.993],[19.15,72.988],[19.1,72.986],[19.06,72.985],[19.03,72.993],[19.0,72.99],[18.97,72.968],[18.945,72.94],[18.9,72.945],[18.87,72.96],[18.87,73.08],[19.27,73.08]];
+const RIVERS=[
+ {w:4,p:[[19.044,72.834],[19.05,72.848],[19.058,72.855],[19.07,72.86],[19.083,72.874],[19.098,72.884],[19.112,72.893],[19.124,72.898]]},
+ {w:5,p:[[19.138,72.802],[19.15,72.812],[19.165,72.82],[19.18,72.826],[19.195,72.832]]},
+ {w:4,p:[[19.205,72.781],[19.208,72.8],[19.216,72.816],[19.229,72.831],[19.248,72.836],[19.27,72.838]]}];
+const FP=(A,B)=>{const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=B.x-A.x,dy=B.y-A.y;return`M${A.x},${A.y}Q${mx-dy*.18},${my+dx*.18} ${B.x},${B.y}`};
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+const LSIDE=(()=>{
+  const wd=n=>n.name.length*7.5+4,side={},R=[],H=15;
+  const rect=(n,s)=>{const w=wd(n),x=n.x,y=n.y;return({r:[x+14,y-9,w,H],l:[x-14-w,y-9,w,H],t:[x-w/2,y-30,w,H],b:[x-w/2,y+14,w,H],
+    tr:[x+8,y-25,w,H],br:[x+8,y+10,w,H],tl:[x-8-w,y-25,w,H],bl:[x-8-w,y+10,w,H]})[s]};
+  const SIDES=['r','l','t','b','tr','br','tl','bl'];
+  const ov=(a,b)=>Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
+  const nr=N.map(n=>[n.x-11,n.y-11,22,22]);
+  const segs=EL.filter(e=>e.t!=='ferry').map(e=>[N[e.a],N[e.b]]);
+  const segHit=(r,[A,B])=>{let c=0;for(let t=.1;t<.95;t+=.1){const x=A.x+(B.x-A.x)*t,y=A.y+(B.y-A.y)*t;if(x>r[0]&&x<r[0]+r[2]&&y>r[1]&&y<r[1]+r[3])c++}return c};
+  const crowd=n=>N.filter(m=>Math.hypot(m.x-n.x,m.y-n.y)<70).length;
+  const out=r=>Math.max(0,-r[0])+Math.max(0,r[0]+r[2]-MW)+Math.max(0,-r[1])+Math.max(0,r[1]+r[3]-MH);
+  const score=(n,s,others)=>{const r=rect(n,s);let sc={r:0,l:3,t:8,b:10,tr:6,br:6,tl:9,bl:9}[s]+out(r)*50;
+    for(const q of nr)sc+=ov(r,q)*12;for(const q of others)sc+=ov(r,q)*10;for(const g of segs)sc+=segHit(r,g)*6;return sc};
+  const order=[...N].sort((a,b)=>crowd(b)-crowd(a));
+  for(const n of order){let best='r',bs=1e12;for(const s of SIDES){const sc=score(n,s,R);if(sc<bs){bs=sc;best=s}}side[n.i]=best;R.push(rect(n,best))}
+  for(let pass=0;pass<5;pass++)for(const n of order){
+    const others=N.filter(m=>m!==n).map(m=>rect(m,side[m.i]));let best=side[n.i],bs=score(n,best,others);
+    for(const s of SIDES){const sc=score(n,s,others);if(sc<bs-.5){bs=sc;best=s}}side[n.i]=best}
+  return side;
+})();
+function drawMap(){
+  svg.innerHTML='';
+  el('rect',{x:-2000,y:-2000,width:5000,height:5500,fill:'var(--sea)'},svg);
+  el('path',{d:P2(LAND1),class:'land'},svg);
+  el('path',{d:P2(LAND2),class:'land'},svg);
+  const E=(la,lo,rx,ry,a)=>{const [cx,cy]=PJ(la,lo);el('ellipse',{cx,cy,rx,ry,...a},svg)};
+  E(19.215,72.893,48,38,{class:'park'});E(19.153,72.874,26,20,{class:'park'});
+  {const n=N[K.elp];el('ellipse',{cx:n.x,cy:n.y,rx:24,ry:18,class:'land'},svg)}
+  for(const r of RIVERS)el('path',{d:PATH(r.p),class:'river','stroke-width':r.w},svg);
+  E(19.127,72.9,10,14,{fill:'var(--sea2)'});
+  const T=(la,lo,txt,st)=>{const [x,y]=PJ(la,lo);const t=el('text',{x,y,class:'sea-lbl','text-anchor':'middle',style:st||''},svg);t.textContent=txt};
+  T(18.97,72.786,'ARABIAN SEA');T(18.915,72.9,'HARBOUR');T(19.205,72.988,'THANE CREEK','font-size:12px');
+  const eg=el('g',{},svg);
+  const pairs={};
+  for(const e of EL){if(e.t==='ferry')continue;const a=Math.min(e.a,e.b),b=Math.max(e.a,e.b);(pairs[a+'-'+b]=pairs[a+'-'+b]||[]).push(e.t)}
+  const ord={train:0,bus:1,taxi:2};
+  const layers={train:el('g',{},eg),bus:el('g',{},eg),taxi:el('g',{},eg)};
+  for(const key in pairs){
+    const [a,b]=key.split('-').map(Number),ts=pairs[key].sort((p,q)=>ord[p]-ord[q]);
+    const A=N[a],B=N[b],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+    ts.forEach((t,j)=>{const o=(j-(ts.length-1)/2)*4;
+      const d=`M${(A.x+nx*o).toFixed(1)},${(A.y+ny*o).toFixed(1)}L${(B.x+nx*o).toFixed(1)},${(B.y+ny*o).toFixed(1)}`;
+      el('path',{d,class:'e-'+t},layers[t]);
+      if(t==='train')el('path',{d,class:'e-train2'},layers[t]);
+    });
+  }
+  for(const e of EL){if(e.t!=='ferry')continue;el('path',{d:FP(N[e.a],N[e.b]),class:'e-ferry'},eg)}
+  edgeG=eg;gEv=el('g',{},svg);gRt=el('g',{},svg);gRep=el('g',{},svg);
+  const ng=el('g',{},svg);
+  for(const n of N){
+    const g=el('g',{class:'nd','data-n':n.i,transform:`translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`},ng);
+    const ts=new Set(nb[n.i].map(e=>e.t));
+    el('circle',{r:19,class:'hit'},g);
+    if(ts.has('train'))el('circle',{r:10.5,class:'ring'},g);
+    el('circle',{r:7.5,class:'dot'},g);
+    if(ts.has('bus'))el('path',{d:'M-7.5,0A7.5,7.5 0 0 1 7.5,0Z',class:'bh'},g);
+    if(ts.has('ferry'))el('path',{d:'M-4,7L4,7L0,13Z',class:'anc'},g);
+    const off={r:[15,4.5,'start'],l:[-15,4.5,'end'],t:[0,-18,'middle'],b:[0,26,'middle'],tr:[9,-13,'start'],br:[9,22,'start'],tl:[-9,-13,'end'],bl:[-9,22,'end']}[LSIDE[n.i]];
+    const t=el('text',{x:off[0],y:off[1],'text-anchor':off[2],class:'lbl'},g);t.textContent=n.name;
+  }
+  gHi=el('g',{},svg);gSus=el('g',{},svg);gTok=el('g',{},svg);
+  ghost=el('g',{class:'ghost',style:'display:none'},gTok);el('circle',{r:12},ghost);const gt=el('text',{y:-17},ghost);gt.textContent='Seen';
+  fxTok=el('g',{class:'tok',style:'display:none'},gTok);el('circle',{r:15,class:'halo'},fxTok);el('circle',{r:11,fill:'#111'},fxTok);const ft=el('text',{y:4},fxTok);ft.textContent='B';
+  detTok=DCOL.map((c,i)=>{const g=el('g',{class:'tok',style:'display:none'},gTok);el('circle',{r:15,class:'halo'},g);el('circle',{r:11,fill:c},g);const t=el('text',{y:4},g);t.textContent=String(i+1);return g});
+}
+let gHi,gSus,gTok,ghost,fxTok,detTok,gEv,gRt,edgeG,gRep;
+drawMap();
+
+/* ---------- zoom & pan ---------- */
+const FULL={x:0,y:0,w:MW,h:MH};let vb={...FULL};
+setTimeout(()=>setVB());function setVB(){svg.setAttribute('viewBox',`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`)}
+function unitPerPx(){const r=svg.getBoundingClientRect();return Math.max(vb.w/r.width,vb.h/r.height)}
+function zoomAt(f,cx,cy){const nw=Math.min(Math.max(vb.w*f,180),FULL.w*1.4),k=nw/vb.w;vb.x=cx-(cx-vb.x)*k;vb.y=cy-(cy-vb.y)*k;vb.w=nw;vb.h=vb.h*k;setVB()}
+function toSvg(px,py){const r=svg.getBoundingClientRect(),u=unitPerPx();return{x:vb.x+vb.w/2+(px-r.left-r.width/2)*u,y:vb.y+vb.h/2+(py-r.top-r.height/2)*u}}
+function centerOn(i,w){if(w){const k=w/vb.w;vb.h*=k;vb.w=w}vb.x=N[i].x-vb.w/2;vb.y=N[i].y-vb.h/2;setVB()}
+$('#zIn').onclick=()=>zoomAt(.7,vb.x+vb.w/2,vb.y+vb.h/2);
+$('#zOut').onclick=()=>zoomAt(1/.7,vb.x+vb.w/2,vb.y+vb.h/2);
+$('#zFit').onclick=()=>{vb={...FULL};setVB()};
+$('#zFoc').onclick=()=>{const i=activePos();if(i!=null)centerOn(i,Math.min(vb.w,520))};
+const ptrs=new Map();let drag=null,moved=false,pinch=null;
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+  if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y,t:e.target};
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),w:vb.w};drag=null}});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);const c=toSvg((a.x+b.x)/2,(a.y+b.y)/2);zoomAt((pinch.w*pinch.d/d)/vb.w,c.x,c.y);moved=true;return}
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;if(moved){const u=unitPerPx();vb.x=drag.vx-dx*u;vb.y=drag.vy-dy*u;setVB()}}});
+const endP=e=>{const wasDrag=drag;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+  if(e.type==='pointerup'&&wasDrag&&!moved&&ptrs.size===0){const g=wasDrag.t.closest&&wasDrag.t.closest('.nd');hideChooser();if(g)nodeClick(+g.dataset.n,e.clientX,e.clientY)}
+  if(ptrs.size===0)drag=null};
+svg.addEventListener('pointerup',endP);svg.addEventListener('pointercancel',endP);
+svg.addEventListener('wheel',e=>{e.preventDefault();const c=toSvg(e.clientX,e.clientY);zoomAt(e.deltaY>0?1.15:1/1.15,c.x,c.y)},{passive:false});
+
+/* ---------- game engine (runs locally or on the host) ---------- */
+let G=null;                // authoritative state (local or host)
+let role='local';          // 'local' | 'host' | 'client'
+let P=null;                // public view being rendered
+let botTimer=null,botPlan=null;
+/* game options */
+const LEN={std:{maxr:22,rev:[3,8,13,18,22],tk:[13,10,6,2],hid:5,dbl:2,rush:[6,7,8,15,16,17]},
+           quick:{maxr:15,rev:[3,7,11,15],tk:[9,7,4,2],hid:4,dbl:1,rush:[5,6,11,12]}};
+const cleanOpt=o=>({ev:!!(o&&o.ev),rush:!!(o&&o.rush),pow:!!(o&&o.pow),diff:o&&(o.diff==='easy'||o.diff==='hard')?o.diff:'normal',len:o&&o.len==='quick'?'quick':'std'});
+let OPT=cleanOpt({ev:true,rush:true,pow:true});
+try{const s=localStorage.getItem('my-opt');if(s)OPT=cleanOpt(JSON.parse(s))}catch(e){}
+const POW=[
+ {n:'Naka bandi',d:'Seal off this spot and every spot next to it. Bhoot can’t move into them next round.'},
+ {n:'Jugaad ride',d:'This detective’s next ride costs no ticket.'},
+ {n:'CCTV check',d:'Find out where Bhoot was two rounds ago. Narrows down where he can be now.'},
+ {n:'Police launch',d:'Speed to any ferry pier on the map for free. Not during a harbour storm.'},
+ {n:'Informant',d:'Learn roughly how far Bhoot is from this detective right now: a range of two stop counts, like 3 to 4 stops.'}];
+const EVENTS=[
+ {name:'Monsoon flooding at Hindmata',d:'Roads around Parel and Dadar are under water: no taxis or buses in or out of the flooded spots.',t:['taxi','bus'],z:['prl','ngn','ddr','lpl','ctg','sew'],k:'flood'},
+ {name:'Andheri subway flooded',d:'No taxis or buses in or out of the flooded spots around Andheri.',t:['taxi','bus'],z:['adh','jvp','vlp','irl','mrl','jog'],k:'flood'},
+ {name:'Water-logging at Sion and Kurla',d:'Tracks and roads are under water: no taxis, buses or trains in or out of the flooded spots.',t:['taxi','bus','train'],z:['sio','krl','cbt','kgc','drv','tlk'],k:'flood'},
+ {name:'Ganpati visarjan crowds',d:'Processions fill the roads to Girgaon Chowpatty: no taxis or buses in or out of the crowded spots.',t:['taxi','bus'],z:['cho','gir','grd','kbd','bhl','mdr'],k:'crowd'},
+ {name:'Match day at Wankhede',d:'Cricket crowds jam South Mumbai: no taxis or buses in or out of the crowded spots.',t:['taxi','bus'],z:['chg','mdr','nar','kgh','frt','cst'],k:'crowd'},
+ {name:'Storm in the harbour',d:'Every ferry is suspended.',t:['ferry'],k:'storm'},
+ {name:'BEST bus strike',d:'No buses run anywhere in the city.',t:['bus'],k:'strike'},
+ {name:'Mega block on the Western line',d:'No trains on the Western line between Churchgate and Dahisar.',t:['train'],line:0,k:'block'},
+ {name:'Mega block on the Central line',d:'No trains on the Central line between CSMT and Thane.',t:['train'],line:1,k:'block'},
+ {name:'Mega block on the Harbour line',d:'No trains on the Harbour line between CSMT and Belapur.',t:['train'],line:2,k:'block'}];
+EVENTS.forEach(E=>{if(E.z)E.zi=E.z.map(k=>K[k])});
+const PIERS=[...new Set(EL.filter(e=>e.t==='ferry').flatMap(e=>[e.a,e.b]))];
+const detAt=(g,n,ex)=>g.det.some((d,i)=>i!==ex&&d.p===n);
+const isRush=(g,r)=>!!(g.opt&&g.opt.rush&&LEN[g.opt.len].rush.includes(r));
+const evOn=(g,r)=>g.ev&&r>=g.ev.from&&r<=g.ev.to?EVENTS[g.ev.i]:null;
+const nakaOn=(g,r)=>g.naka&&r<=g.naka.to?g.naka.z:null;
+function blk(g,e,a,r){
+  const E=evOn(g,r);if(!E||!E.t.includes(e.t))return false;
+  if(E.line!=null&&e.l!==E.line)return false;
+  if(E.zi&&!E.zi.includes(a)&&!E.zi.includes(e.to))return false;
+  return true;
+}
+// every ride open from a spot in round r: events close routes, rush hour adds express trains (2 stops)
+function routes(g,from,r){
+  const out=[],seen=new Set(),add=(to,t,via)=>{const k=to+'|'+t;if(seen.has(k))return;seen.add(k);out.push(via!=null?{to,t,via}:{to,t})};
+  for(const e of nb[from])if(!blk(g,e,from,r))add(e.to,e.t);
+  if(isRush(g,r))for(const e of nb[from])if(e.t==='train'&&!blk(g,e,from,r))
+    for(const f of nb[e.to])if(f.t==='train'&&f.to!==from&&!blk(g,f,e.to,r))add(f.to,'train',e.to);
+  return out;
+}
+function legalFx(g){const r=g.log.length+1,nk=nakaOn(g,r);return routes(g,g.fx.p,r).filter(e=>!detAt(g,e.to,-1)&&!(nk&&nk.includes(e.to)))}
+const tcost=(g,i,t,r)=>t==='launch'||g.free===i?0:t==='taxi'&&isRush(g,r)?2:1;
+const canLaunch=(g,i)=>i===3&&!!(g.opt&&g.opt.pow)&&!g.pw[3]&&!((evOn(g,g.log.length)||{t:[]}).t.includes('ferry'));
+function legalDet(g,i,launch){
+  const r=g.log.length,d=g.det[i];
+  const L=routes(g,d.p,r).filter(e=>d.tk[TY.indexOf(e.t)]>=tcost(g,i,e.t,r)&&!detAt(g,e.to,i));
+  if(launch&&canLaunch(g,i))for(const p of PIERS)if(p!==d.p&&!detAt(g,p,i))L.push({to:p,t:'launch'});
+  return L;
+}
+function say(g,s){g.msgs.unshift(s);g.msgs=g.msgs.slice(0,9)}
+function newGame(mode,seats,hot,opt){
+  const o=cleanOpt(opt||OPT),L=LEN[o.len];
+  const fxp=K[pick(FX_STARTS)];
+  const pool=DET_STARTS.map(k=>K[k]).filter(n=>D[n][fxp]>=2).sort(()=>Math.random()-.5);
+  const tk=[...L.tk];
+  const det=pool.slice(0,5).map(p=>({p,tk:[...tk]}));
+  const g={ph:'play',mode,opt:o,maxr:L.maxr,rev:L.rev,log:[],det,fx:{p:fxp,hid:L.hid+(o.pow?2:0),dbl:L.dbl+(o.pow?1:0),hist:[]},turn:-1,fxLeft:1,dbling:false,seen:null,
+    seats:seats||[null,null,null,null,null],msgs:[],over:null,v:0,hot:hot||null,pw:[false,false,false,false,false],free:null,naka:null,ev:null,lastEv:-1,cctv:null};
+  g.sus=FX_STARTS.map(k=>K[k]).filter(n=>!detAt(g,n,-1));
+  g.rec={s:[fxp,...det.map(d=>d.p)],m:[]};
+  say(g,mode==='fug'?'You are Bhoot. Make your first move.':mode==='hot'&&hot&&hot.fx?`${hot.fx} is Bhoot. Detectives, look away for the first move.`:`Bhoot has gone to ground at one of ${FX_STARTS.length} hideouts. Round 1 of ${L.maxr}.`);
+  return g;
+}
+function expand(g,sus,t,r){
+  const s=new Set(),nk=nakaOn(g,r);
+  for(const n of sus)for(const e of routes(g,n,r))if(t==='hidden'||e.t===t)s.add(e.to);
+  return[...s].filter(n=>!detAt(g,n,-1)&&!(nk&&nk.includes(n)));
+}
+// loose version for replaying old moves: ignores closures, so it can only over-count
+function looseExp(s,t,x){const o=new Set();for(const n of s)for(const e of nb[n])if(t==='hidden'||e.t===t){o.add(e.to);if(x&&e.t==='train')for(const f of nb[e.to])if(f.t==='train')o.add(f.to)}return[...o]}
+function fxMove(g,to,t,dbl){
+  if(g.over||g.turn!==-1)return false;
+  if(t!=='hidden'&&!TY.includes(t))return false;
+  const mv=legalFx(g).find(e=>e.to===to&&(t==='hidden'||e.t===t));if(!mv)return false;
+  if(t==='hidden'){if(g.fx.hid<=0)return false;g.fx.hid--}
+  const real=mv.t,wasHid=t==='hidden';
+  if(dbl&&g.fxLeft===1&&!g.dbling&&g.fx.dbl>0&&g.log.length+2<=g.maxr){g.fx.dbl--;g.fxLeft=2;g.dbling=true;say(g,'Bhoot plays a double move!')}
+  const r=g.log.length+1,rv=g.rev.includes(r),crowd=isRush(g,r)&&!rv&&t!=='hidden';
+  if(crowd)t='hidden';
+  g.fx.p=to;g.fx.hist.push(to);g.rec.m.push('B'+LET[real]+to+(wasHid||crowd?'h':''));
+  const ent={t:LET[t]};if(rv)ent.a=to;if(isRush(g,r))ent.x=1;g.log.push(ent);
+  if(rv){g.seen=to;g.sus=[to];say(g,`Round ${r}: Bhoot surfaces at ${nm(to)} (${TN[t]}).`)}
+  else{g.sus=expand(g,g.sus,t,r);say(g,crowd?`Round ${r}: Bhoot melts into the rush-hour crowd. No one saw how he travelled.`:`Round ${r}: Bhoot moves by ${t==='hidden'?'hidden ticket':TN[t]}.`)}
+  g.fxLeft--;
+  if(g.fxLeft<=0){g.dbling=false;nextDet(g,0)}
+  return true;
+}
+function detMove(g,i,to,t){
+  if(g.over||g.turn!==i)return false;
+  const m=legalDet(g,i,true).find(e=>e.to===to&&e.t===t);if(!m)return false;
+  const r=g.log.length,d=g.det[i];
+  if(t==='launch'){g.pw[3]=true;say(g,`${DNAME[i]} speeds to ${nm(to)} on the police launch.`)}
+  else{const c=tcost(g,i,t,r),free=g.free===i,md=(t==='bus'?'BEST bus':TN[t].toLowerCase())+(m.via!=null?' express':'');
+    d.tk[TY.indexOf(t)]-=c;if(free)g.free=null;
+    say(g,free?`${DNAME[i]} rides free to ${nm(to)} by ${md}.`:`${DNAME[i]} takes a ${md} to ${nm(to)}${c===2?' (rush hour: 2 tickets)':''}.`)}
+  d.p=to;g.rec.m.push((i+1)+(t==='launch'?'L':LET[t])+to);
+  if(to===g.fx.p){g.over={w:'det',why:`${DNAME[i]} caught Bhoot at ${nm(to)} in round ${g.log.length}.`,fx:to};say(g,g.over.why);return true}
+  g.sus=g.sus.filter(n=>n!==to);
+  nextDet(g,i+1);return true;
+}
+function usePow(g,i){
+  if(g.over||g.turn!==i||!g.opt.pow||g.pw[i]||i===3)return false;
+  const d=g.det[i],r=g.log.length;
+  if(i===0){const z=[...new Set([d.p,...nb[d.p].map(e=>e.to)])];g.naka={z,at:d.p,to:r+1};say(g,`${DNAME[0]} sets up a naka bandi around ${nm(d.p)}. Bhoot can’t enter it next round.`)}
+  else if(i===1){if(g.free===1)return false;g.free=1;say(g,`${DNAME[1]} calls in a favour: the next ride is free.`)}
+  else if(i===2){if(r<3)return false;const pos=g.fx.hist[r-3];let s=[pos];
+    for(let k=r-2;k<r;k++){const e=g.log[k];s=e.a!=null?[e.a]:looseExp(s,FROM[e.t],!!e.x)}
+    const ns=g.sus.filter(n=>s.includes(n));g.sus=ns.length?ns:s.filter(n=>!detAt(g,n,-1));
+    g.cctv={r:r-2,p:pos};say(g,`CCTV: ${DNAME[2]} spots Bhoot at ${nm(pos)} in round ${r-2}.`)}
+  else if(i===4){const dd=D[d.p][g.fx.p],lo=dd<=2?1:dd-(Math.random()<.5?1:0),hi=lo+1;g.sus=g.sus.filter(n=>D[d.p][n]>=lo&&D[d.p][n]<=hi);say(g,`An informant tells ${DNAME[4]} that Bhoot is ${lo} to ${hi} stops away.`)}
+  g.pw[i]=true;return true;
+}
+function newRound(g){
+  const R=g.log.length+1;
+  if(g.ev&&g.ev.to<R){say(g,`${EVENTS[g.ev.i].name}: all clear.`);g.ev=null}
+  if(g.naka&&g.naka.to<R)g.naka=null;
+  if(g.opt.ev&&!g.ev&&R>=2&&R<g.maxr&&Math.random()<.45){
+    let i;do i=Math.floor(Math.random()*EVENTS.length);while(i===g.lastEv);
+    g.ev={i,from:R,to:R+1};g.lastEv=i;say(g,`Round ${R}: ${EVENTS[i].name}! ${EVENTS[i].d}`)}
+  if(isRush(g,R)&&!isRush(g,R-1))say(g,`Rush hour from round ${R}: trains run express, taxis cost detectives 2 tickets, and Bhoot hides in the crowds.`);
+  else if(!isRush(g,R)&&isRush(g,R-1))say(g,'Rush hour is over.');
+}
+function nextDet(g,k){
+  for(let j=k;j<5;j++){if(legalDet(g,j,true).length){g.turn=j;return}else if(!g.over){say(g,`${DNAME[j]} can’t move and stays put.`)}}
+  if(g.log.length>=g.maxr){g.over={w:'fug',why:`Bhoot slipped through all ${g.maxr} rounds and vanished at ${nm(g.fx.p)}.`,fx:g.fx.p};say(g,g.over.why);return}
+  if(g.det.every((d,j)=>d.tk.every(x=>x<=0)&&!canLaunch(g,j))){g.over={w:'fug',why:'Every detective is out of tickets. Bhoot walks free.',fx:g.fx.p};say(g,g.over.why);return}
+  g.turn=-1;g.fxLeft=1;g.dbling=false;
+  newRound(g);
+  if(!legalFx(g).length){g.over={w:'det',why:`Bhoot is boxed in at ${nm(g.fx.p)} with nowhere to run.`,fx:g.fx.p};say(g,g.over.why)}
+}
+/* ---------- computer players ---------- */
+const COST={taxi:0,bus:.15,train:.35,ferry:1.2,launch:.8};
+const DIFF={easy:{dn:1.4,rnd:.3,fn:22,dw:60},normal:{dn:.6,rnd:.1,fn:4,dw:100},hard:{dn:.04,rnd:0,fn:1.5,dw:110}};
+function botPow(g,i){
+  if(!g.opt.pow||g.pw[i]||g.over)return;
+  if(g.opt.diff==='easy'&&Math.random()<.6)return;
+  const r=g.log.length,d=g.det[i],sus=g.sus;
+  if(i===4&&sus.length>=6&&r>=2)usePow(g,4);
+  else if(i===2&&r>=4&&sus.length>=8)usePow(g,2);
+  else if(i===0&&sus.length&&sus.length<=10&&Math.min(...sus.map(n=>D[d.p][n]))<=2)usePow(g,0);
+  else if(i===1&&(r>=g.maxr-5||d.tk.some(x=>x<=1)))usePow(g,1);
+}
+function botDet(g,i){
+  const opts=legalDet(g,i,true);if(!opts.length)return null;
+  const df=DIFF[g.opt.diff],r=g.log.length,d=g.det[i];
+  const plain=opts.filter(e=>e.t!=='launch');
+  if(df.rnd&&plain.length&&Math.random()<df.rnd)return pick(plain);
+  const sus=g.sus.length?g.sus:N.map(n=>n.i);
+  const hit=plain.filter(e=>sus.includes(e.to));
+  if(hit.length&&sus.length<=(g.opt.diff==='hard'?5:3))return hit.sort((a,b)=>COST[a.t]-COST[b.t])[0];
+  const others=g.det.map(x=>x.p).filter((_,j)=>j!==i);
+  const ahead=(sus.length>40&&g.opt.diff!=='hard')||g.opt.diff==='easy'?sus:[...new Set(sus.flatMap(n=>[n,...nb[n].map(e=>e.to)]))];
+  let W=null;if(g.opt.diff==='hard'){W={};for(const n of sus){W[n]=(W[n]||0)+3;for(const x of nb[n])W[x.to]=(W[x.to]||0)+1}}
+  let best=null,bs=1e9;
+  for(const e of opts){
+    let s=0;for(const n of ahead){let m=D[e.to][n];for(const o of others)m=Math.min(m,D[o][n]);s+=m*m*(W?W[n]||1:1)}
+    const c=tcost(g,i,e.t,r);
+    s=s/(W?ahead.reduce((a,n)=>a+(W[n]||1),0)/ahead.length*ahead.length:ahead.length)+(c?COST[e.t]+(c>1?.4:0)+(e.t!=='launch'&&d.tk[TY.indexOf(e.t)]<=c?.3:0):0)*.6+Math.random()*df.dn;
+    if(e.t==='launch'&&r<3)s+=5;
+    if(sus.includes(e.to))s-=.5;
+    if(g.opt.diff==='hard'){s+=others.filter(o=>D[o][e.to]<=1).length*.35}
+    if(s<bs){bs=s;best=e}
+  }
+  return best;
+}
+function fxScore(g,p,df){
+  let danger=0,md=99,sd=0,near=0;
+  g.det.forEach(d=>{const dd=D[d.p][p];md=Math.min(md,dd);sd+=dd;if(dd<=2)near++;if(nb[d.p].some(e=>e.to===p&&d.tk[TY.indexOf(e.t)]>0))danger++});
+  return{danger,s:-danger*df.dw+md*8+sd*1.2+nb[p].length*.7-(df===DIFF.hard?near*6:0)+Math.random()*df.fn};
+}
+function hideIt(g,t){
+  const r=g.log.length+1;if(g.fx.hid<=0||g.rev.includes(r)||isRush(g,r))return false;
+  const easy=g.opt.diff==='easy';
+  if(g.rev.includes(r-1))return !easy||Math.random()<.4;
+  if(t==='ferry')return Math.random()<(easy?.3:.7);
+  if(t==='train')return Math.random()<(easy?.1:.3);
+  return false;
+}
+function botFx(g){
+  const df=DIFF[g.opt.diff],r=g.log.length+1;
+  if(botPlan&&g.fxLeft>0&&g.dbling){const m=botPlan;botPlan=null;if(legalFx(g).some(e=>e.to===m.to&&e.t===m.t))return{to:m.to,t:hideIt(g,m.t)?'hidden':m.t}}
+  botPlan=null;
+  const opts=legalFx(g);if(!opts.length)return null;
+  let best=null,bs=-1e9,bd=0;
+  let C=null;if(g.opt.diff==='hard'){C=new Set();g.det.forEach((d,i)=>{for(const e of routes(g,d.p,r))if(d.tk[TY.indexOf(e.t)]>=tcost(g,i,e.t,r))C.add(e.to)})}
+  for(const e of opts){const f=fxScore(g,e.to,df);let s=f.s;
+    if(C){const esc2=routes(g,e.to,r+1).filter(x=>!C.has(x.to)&&!detAt(g,x.to,-1)).length;
+      s+=(C.has(e.to)?-60:0)+esc2*7+Math.log2(1+expand(g,g.sus,isRush(g,r)?'hidden':e.t,r).length)*8}
+    if(s>bs){bs=s;best=e;bd=f.danger}}
+  if(bd>(g.opt.diff==='easy'?1:0)&&g.fx.dbl>0&&!g.dbling&&g.log.length+2<=g.maxr){
+    let b2=null,s2=-1e9;const nk=nakaOn(g,r+1);
+    for(const e1 of opts)for(const e2 of routes(g,e1.to,r+1)){if(detAt(g,e2.to,-1)||(nk&&nk.includes(e2.to)))continue;const f=fxScore(g,e2.to,df);if(f.s>s2){s2=f.s;b2=[e1,e2]}}
+    if(b2&&s2>bs){botPlan=b2[1];return{to:b2[0].to,t:hideIt(g,b2[0].t)?'hidden':b2[0].t,dbl:true}}
+  }
+  return{to:best.to,t:hideIt(g,best.t)?'hidden':best.t};
+}
+const fxHuman=g=>g.mode==='fug'||(g.mode==='hot'&&!!(g.hot&&g.hot.fx));
+let hotShow=false,curtain=null;
+function isBotTurn(g){
+  if(!g||g.over||g.ph!=='play')return false;
+  if(g.turn===-1)return !fxHuman(g);
+  if(role==='local')return g.mode==='fug';
+  return g.seats[g.turn]==null;
+}
+function schedule(){clearTimeout(botTimer);if(role!=='client'&&isBotTurn(G))botTimer=setTimeout(botStep,G.turn===-1?650:750)}
+function botStep(){
+  if(!isBotTurn(G))return;
+  if(G.turn===-1){const m=botFx(G);if(m)fxMove(G,m.to,m.t,m.dbl)}
+  else{const i=G.turn;botPow(G,i);const m=botDet(G,i);if(m)detMove(G,i,m.to,m.t);else nextDet(G,i+1)}
+  commit();
+}
+function pub(g){
+  if(g.ph==='lobby')return{ph:'lobby',seats:g.seats.slice(),v:g.v};
+  const p={ph:'play',mode:g.mode,opt:g.opt,maxr:g.maxr,rev:g.rev,log:g.log,det:g.det.map(d=>({p:d.p,tk:d.tk.slice()})),turn:g.turn,fxLeft:g.fxLeft,dbling:g.dbling,hid:g.fx.hid,dbl:g.fx.dbl,seen:g.seen,sus:g.sus.slice(),seats:g.seats.slice(),msgs:g.msgs.slice(),over:g.over,v:g.v,
+    ev:g.ev?{i:g.ev.i,from:g.ev.from,to:g.ev.to}:null,naka:g.naka,pw:g.pw.slice(),free:g.free,cctv:g.cctv};
+  if(g.mode==='fug'||g.over||(g.mode==='hot'&&hotShow&&g.turn===-1))p.fx=g.fx.p;
+  if(g.hot)p.hot=g.hot;
+  if(g.over&&g.rec)p.rec={s:g.rec.s,m:g.rec.m.join(' ')};
+  return p;
+}
+function commit(){
+  if(!G)return;G.v++;
+  if(role==='local'&&G.mode==='hot'&&fxHuman(G)&&G.ph==='play'){
+    if(hotShow&&(G.turn!==-1||G.over)){hotShow=false;if(!G.over)curtain='back'}
+    if(!G.over&&G.turn===-1&&!hotShow&&curtain!=='back')curtain='fx';
+    if(G.over)curtain=null;
+  }else curtain=null;
+  let p=pub(G);
+  if(role==='host'&&NR){let tries=0;while(JSON.stringify(p).length>3600&&p.msgs&&p.msgs.length&&tries++<10)p.msgs.pop();NR.presence({s:p}).catch(()=>{})}
+  show(pub(G));schedule();
+}
+/* ---------- input ---------- */
+let dblArm=false,launchArm=false;
+function iControl(p,i){
+  if(!p||p.ph!=='play'||p.over)return false;
+  if(i===-1)return role==='local'&&(p.mode==='fug'||(p.mode==='hot'&&!!(p.hot&&p.hot.fx)&&hotShow));
+  if(role==='local')return p.mode==='det'||p.mode==='hot';
+  return p.seats[i]!=null&&p.seats[i]===myPeer;
+}
+function myTurn(p){return p&&p.ph==='play'&&!p.over&&iControl(p,p.turn)}
+function legalFor(p){
+  if(!myTurn(p))return[];
+  if(p.turn===-1)return G?legalFx(G):[];
+  return legalDet(p,p.turn,launchArm);
+}
+function activePos(){if(!P||P.ph!=='play')return null;if(P.turn===-1)return P.fx!=null?P.fx:P.seen!=null?P.seen:P.det[0].p;return P.det[P.turn]&&P.det[P.turn].p}
+const curRound=p=>p.over?p.log.length:p.turn===-1?p.log.length+1:p.log.length;
+function nodeClick(n,cx,cy){
+  const L=legalFor(P).filter(e=>e.to===n);if(!L.length)return;
+  if(P.turn===-1){
+    const opts=L.map(e=>({t:e.t,lab:TN[e.t]+(e.via!=null?' express (2 stops)':'')}));if(P.hid>0&&!isRush(P,P.log.length+1))opts.push({t:'hidden',lab:`Hidden ticket (${P.hid} left)`});
+    if(opts.length===1)return send({k:'fx',to:n,t:opts[0].t,dbl:dblArm});
+    return chooser(cx,cy,`Go to ${nm(n)} by…`,opts,t=>send({k:'fx',to:n,t,dbl:dblArm}));
+  }
+  const i=P.turn,d=P.det[i],r=P.log.length;
+  const opts=L.map(e=>({t:e.t,lab:e.t==='launch'?'Police launch (power)':`${TN[e.t]}${e.via!=null?' express':''} · ${P.free===i?'free':tcost(P,i,e.t,r)===2?'2 tickets':'1 ticket'} (${d.tk[TY.indexOf(e.t)]} left)`}));
+  if(opts.length===1)return send({k:'det',i,to:n,t:opts[0].t});
+  chooser(cx,cy,`Go to ${nm(n)} by…`,opts,t=>send({k:'det',i,to:n,t}));
+}
+function chooser(cx,cy,title,opts,cb){
+  const c=$('#chooser'),r=$('#mapw').getBoundingClientRect();
+  c.innerHTML=`<p>${esc(title)}</p>`+opts.map((o,j)=>`<button class="tk ${o.t==='launch'?'ferry':o.t}" data-j="${j}">${esc(o.lab)}</button>`).join('');
+  c.hidden=false;
+  const w=c.offsetWidth,h=c.offsetHeight;
+  c.style.left=Math.min(Math.max(8,cx-r.left+10),r.width-w-8)+'px';c.style.top=Math.min(Math.max(8,cy-r.top+10),r.height-h-8)+'px';
+  c.querySelectorAll('button').forEach(b=>b.onclick=()=>{hideChooser();cb(opts[+b.dataset.j].t)});
+  c.querySelector('button').focus();
+}
+function hideChooser(){$('#chooser').hidden=true}
+function send(a){
+  if(a.k==='fx'){dblArm=false}
+  if(a.k==='det'){launchArm=false}
+  if(role==='client'){aSeq++;NR.presence({a:{q:aSeq,...a}}).catch(()=>{});return}
+  apply(role==='host'?myPeer:'local',a);
+}
+function apply(who,a){
+  if(!G||G.ph!=='play'||!a||typeof a!=='object')return;
+  const to=+a.to,okTo=to>=0&&to<N.length,i=+a.i,detOk=i>=0&&i<5&&(role==='local'?(G.mode==='det'||G.mode==='hot'):G.seats[i]===who);
+  let ok=false;
+  if(a.k==='fx'){if(okTo&&role==='local'&&who==='local'&&(G.mode==='fug'||(G.mode==='hot'&&fxHuman(G)&&hotShow)))ok=fxMove(G,to,String(a.t),!!a.dbl)}
+  else if(a.k==='det'){if(okTo&&detOk)ok=detMove(G,i,to,String(a.t))}
+  else if(a.k==='pow'){if(detOk)ok=usePow(G,i)}
+  if(ok)commit();
+}
+/* ---------- render ---------- */
+let showSus=true;try{showSus=localStorage.getItem('my-sus')!=='0'}catch(e){}
+$('#cSus').checked=showSus;$('#cSus').onchange=e=>{showSus=e.target.checked;try{localStorage.setItem('my-sus',showSus?'1':'0')}catch(_){}show(P)};
+const place=(g,i)=>{const fresh=g.style.display==='none';if(fresh)g.style.transition='none';g.style.display='';g.style.transform=`translate(${N[i].x}px,${N[i].y}px)`;if(fresh){g.getBoundingClientRect();g.style.transition=''}};
+function ctlName(p,i){
+  if(role==='local')return p.mode==='hot'&&p.hot?p.hot.dn[i]:p.mode==='det'?'You':'Computer';
+  const s=p.seats[i];if(s==null)return'Computer';if(s===myPeer)return'You';return peerName(s);
+}
+function drawRoutes(from,list){
+  gRt.innerHTML='';edgeG.classList.toggle('dim',!!(list&&list.length));if(!list)return;
+  const off={train:-3,bus:0,taxi:3,ferry:0};
+  for(const e of list){if(e.t==='launch')continue;const A=N[from],B=N[e.to];let d;
+    if(e.via!=null){const M=N[e.via];d=`M${A.x},${A.y}L${M.x},${M.y}L${B.x},${B.y}`}
+    else if(e.t==='ferry')d=FP(A,B);
+    else{const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,o=off[e.t],nx=-dy/L*o,ny=dx/L*o;d=`M${A.x+nx},${A.y+ny}L${B.x+nx},${B.y+ny}`}
+    el('path',{d,class:'rt '+e.t},gRt)}
+}
+let turnRt=null,hovN=null;
+function drawEv(p,R){
+  gEv.innerHTML='';if(!p||p.ph!=='play'||p.over)return;
+  const E=evOn(p,R);
+  if(E){if(E.zi)for(const n of E.zi)el('circle',{cx:N[n].x,cy:N[n].y,r:30,class:'ez '+E.k},gEv);
+    for(const e of EL)if(blk(p,{to:e.b,t:e.t,l:e.l},e.a,R)){const A=N[e.a],B=N[e.b],d=e.t==='ferry'?FP(A,B):`M${A.x},${A.y}L${B.x},${B.y}`;el('path',{d,class:'eb0'},gEv);el('path',{d,class:'eb'},gEv)}}
+  const nk=nakaOn(p,R);if(nk)for(const n of nk)el('circle',{cx:N[n].x,cy:N[n].y,r:17,class:'nk'},gEv);
+}
+function renderCity(p,R){
+  const o=p.opt||cleanOpt(null);
+  const chips=[o.len==='quick'?'Quick game':'Standard game',`Computer: ${o.diff[0].toUpperCase()+o.diff.slice(1)}`];
+  if(o.ev)chips.push('Mumbai events');if(o.rush)chips.push('Rush hour');if(o.pow)chips.push('Detective powers');
+  let h=`<h3>Round ${Math.max(1,R)} of ${p.maxr}</h3><div class="chips">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`;
+  const E=p.over?null:evOn(p,R);
+  if(E)h+=`<div class="evc ${E.k}"><b>${esc(E.name)}</b>${esc(E.d)}<small>Rounds ${p.ev.from}–${p.ev.to}. Closed routes are crossed out in red.</small></div>`;
+  else if(o.ev&&!p.over)h+=`<div class="note">No disruptions right now. Trouble can strike at the start of any round.</div>`;
+  if(o.rush&&!p.over){const ru=LEN[o.len].rush;
+    if(isRush(p,R))h+=`<div class="evc rush"><b>Rush hour</b>Trains run express: one train ticket goes up to 2 stops. Detectives pay 2 taxi tickets per taxi ride. Bhoot hides in the crowds: how he travels isn't shown.</div>`;
+    else{const nx=ru.find(x=>x>R);h+=`<div class="note">${nx?`Rush hour starts in round ${nx}.`:'No more rush hours today.'}</div>`}}
+  const nk=nakaOn(p,R);if(nk&&!p.over)h+=`<div class="evc naka"><b>Naka bandi at ${esc(nm(p.naka.at))}</b>Bhoot can’t enter the ringed spots through round ${p.naka.to}.</div>`;
+  if(p.cctv)h+=`<div class="note">CCTV saw Bhoot at ${esc(nm(p.cctv.p))} in round ${p.cctv.r}.</div>`;
+  $('#cityS').innerHTML=h;
+}
+function show(p){
+  P=p;if(!p)return;
+  const lob=$('#lobby');
+  if(p.ph==='lobby'){if(RP)stopReplay(true);renderLobby(p);lob.hidden=false;['#trailS','#fxS','#detS','#cityS'].forEach(s=>$(s).hidden=true);
+    $('#status').className='status';$('#status').innerHTML=`<div><small>Online co-op</small><strong>Waiting in the lobby</strong></div>`;
+    detTok.forEach(t=>t.style.display='none');fxTok.style.display='none';ghost.style.display='none';gHi.innerHTML='';gSus.innerHTML='';gEv.innerHTML='';turnRt=null;drawRoutes(null,null);$('#banner').hidden=true;$('#feed').innerHTML='';return}
+  lob.hidden=role==='local';if(role!=='local')renderLobby(p);
+  ['#trailS','#fxS','#detS','#cityS'].forEach(s=>$(s).hidden=false);
+  const R=curRound(p),MX=p.maxr;
+  // status
+  const mine=myTurn(p),st=$('#status');st.className='status'+(mine?' mine':'');
+  let who,col,line;
+  if(p.over){who=p.over.w==='det'?'Detectives win':'Bhoot wins';col=p.over.w==='det'?DCOL[0]:'#111';line=p.over.why}
+  else if(p.turn===-1){col='#111';who=mine?(p.hot?`${p.hot.fx}, your move as Bhoot`:'Your move, Bhoot'):'Bhoot is moving…';line=mine?(p.dbling?'Second half of your double move. Tap a highlighted spot.':'Tap a highlighted spot to slip away.'):`Round ${R} of ${MX}`}
+  else{col=DCOL[p.turn];who=mine?(p.hot?`${p.hot.dn[p.turn]}: move ${DNAME[p.turn]}`:`Your move: ${DNAME[p.turn]}`):`${DNAME[p.turn]} is moving…`;line=mine?(launchArm?'Police launch ready: tap any ferry pier.':'Tap a highlighted spot on the map.'):`${ctlName(p,p.turn)} · round ${R} of ${MX}`}
+  st.innerHTML=`<span class="who" style="background:${col}"></span><div><small>${esc(line)}</small><strong>${esc(who)}</strong></div>`;
+  renderCity(p,R);
+  // trail
+  let tr='';for(let r=1;r<=MX;r++){const e=p.log[r-1],rv=p.rev.includes(r),cls=['tc'];if(rv)cls.push('rv');if(e)cls.push(e.t);if(isRush(p,r))cls.push('ru');if(!p.over&&r===p.log.length+1&&p.turn===-1)cls.push('now');
+    tr+=`<div class="${cls.join(' ')}" title="Round ${r}${e?': '+TN[FROM[e.t]]:''}${e&&e.a!=null?' at '+esc(nm(e.a)):''}${isRush(p,r)?' · rush hour':''}"><span>${r}</span><b>${e?e.t:''}</b></div>`}
+  $('#trail').innerHTML=tr;
+  $('#seen').textContent=(p.seen!=null?`Last seen at ${nm(p.seen)} in round ${[...p.log.keys()].filter(k=>p.log[k].a!=null).pop()+1}.`:`Not seen yet. First reveal in round ${p.rev[0]}.`)+` Reveals: rounds ${p.rev.join(', ')}. T taxi · B bus · R train · F ferry · H hidden${p.opt&&p.opt.rush?' · orange dot = rush hour':''}.`;
+  // fugitive box
+  const fxCtl=role==='local'&&(p.mode==='fug'||(p.mode==='hot'&&hotShow&&p.turn===-1));
+  let fx=`<h3>Bhoot</h3><div class="tks"><span class="tk hidden">${p.hid} hidden</span><span class="tk dbl">${p.dbl} double</span></div>`;
+  if(fxCtl&&!p.over){const can=p.turn===-1&&!p.dbling&&p.dbl>0&&p.log.length+2<=MX;
+    fx+=`<div class="row" style="margin-top:8px"><button class="btn ${dblArm?'y':'o'}" id="bDbl" ${can?'':'disabled'}>${dblArm?'Double move armed':'Use a double move'}</button></div><p class="note" style="margin:6px 0 0">Hidden tickets are offered when you pick a destination.</p>`}
+  $('#fxS').innerHTML=fx;
+  const bd=$('#bDbl');if(bd)bd.onclick=()=>{dblArm=!dblArm;show(P)};
+  // detectives
+  const rushNow=isRush(p,R);
+  $('#dets').innerHTML=p.det.map((d,i)=>{
+    const take=role==='client'||role==='host'?(p.seats[i]==null?`<button class="take" data-take="${i}">Take seat</button>`:(p.seats[i]===myPeer?`<button class="take" data-take="-1">Leave seat</button>`:'')):'';
+    let pw='';
+    if(p.opt&&p.opt.pow){const used=p.pw[i],turn=!p.over&&p.turn===i&&iControl(p,i);
+      const ready=!used&&(i===3?canLaunch(p,3):i===2?p.log.length>=3:i===1?p.free!==1:true);
+      if(turn&&ready)pw=`<div class="pwr"><button class="pwb${i===3&&launchArm?' on':''}" data-pow="${i}">${i===3&&launchArm?'Launch ready: tap a pier':esc(POW[i].n)}</button><span>${esc(POW[i].d)}</span></div>`;
+      else pw=`<div class="pwr"><span class="pwc${used?' used':''}" title="${esc(POW[i].d)}">${esc(POW[i].n)}${used?' · used':p.free===i?' · active':''}</span></div>`}
+    return `<div class="det ${!p.over&&p.turn===i?'act':''}"><span class="dot" style="background:${DCOL[i]}"></span><div class="nm">${esc(DNAME[i])}<small>${esc(ctlName(p,i))} · ${esc(nm(d.p))}</small></div><div>${take}</div><div class="tks">${TY.map((t,j)=>`<span class="tk ${t} ${d.tk[j]?'':'z'}" title="${TN[t]}${t==='taxi'&&rushNow?' (2 per ride in rush hour)':''}">${d.tk[j]} ${t==='train'?'rail':t}</span>`).join('')}</div>${pw}</div>`}).join('');
+  $('#dets').querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>takeSeat(+b.dataset.take));
+  $('#dets').querySelectorAll('[data-pow]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pow;if(i===3){launchArm=!launchArm;show(P)}else send({k:'pow',i})});
+  $('#susLbl').textContent=p.mode==='fug'?`Show where the detectives think you are (${p.sus.length})`:`Show where Bhoot could be (${p.sus.length})`;
+  $('#feed').innerHTML=(p.msgs||[]).map(m=>`<li>${esc(m)}</li>`).join('');
+  if(RP&&!p.over)stopReplay();
+  // map
+  if(!RP){
+  drawEv(p,R);
+  p.det.forEach((d,i)=>{place(detTok[i],d.p);detTok[i].classList.toggle('act',!p.over&&p.turn===i)});
+  if(p.fx!=null){place(fxTok,p.fx);fxTok.classList.toggle('act',!p.over&&p.turn===-1)}else fxTok.style.display='none';
+  if(p.seen!=null&&p.fx==null){place(ghost,p.seen)}else ghost.style.display='none';
+  gHi.innerHTML='';const L=legalFor(p);const seenT=new Set();
+  for(const e of L){if(seenT.has(e.to))continue;seenT.add(e.to);const n=N[e.to];el('circle',{cx:n.x,cy:n.y,r:13,class:'hl2'},gHi);el('circle',{cx:n.x,cy:n.y,r:13,class:'hl'},gHi)}
+  const ap=activePos();turnRt=L.length&&ap!=null?[ap,L]:null;
+  if(hovN==null)drawRoutes(...(turnRt||[null,null]));
+  gSus.innerHTML='';if(showSus&&!p.over)for(const s of p.sus){const n=N[s];if(n)el('circle',{cx:n.x+7,cy:n.y-7,r:4.5,class:'sus'},gSus)}
+  }
+  // banner
+  const bn=$('#banner');
+  if(p.over){const canRe=role!=='client';
+    bn.innerHTML=`<strong>${p.over.w==='det'?'Caught!':'Bhoot escapes'}</strong><span>${esc(p.over.why)}</span>${p.rec?'<button class="btn o" id="bReplay" style="color:#fff;border-color:#666">Watch replay</button>':''}${canRe?'<button class="btn y" id="bAgain">Play again</button>':'<span class="note" style="color:#bbb">Waiting for the host…</span>'}`;
+    bn.hidden=!!RP;const ba=$('#bAgain');if(ba)ba.onclick=again;const br=$('#bReplay');if(br)br.onclick=()=>startReplay();
+    if(p.rec){const key=p.rec.s.join(',')+'|'+p.rec.m;if(key!==autoKey){autoKey=key;clearTimeout(autoT);autoT=setTimeout(()=>{if(P&&P.over&&P.rec&&!RP)startReplay()},1600)}}}
+  else bn.hidden=true;
+  const cu=$('#curtain');
+  if(curtain&&p.hot){cu.hidden=false;hideChooser();
+    if(curtain==='fx'){$('#cuT').textContent=`${p.hot.fx}'s turn as Bhoot`;$('#cuP').textContent=`Detectives, look away. ${p.hot.fx}, take the screen and tap below to see where Bhoot is hiding.`;$('#cuB').textContent='Show me the map'}
+    else{$('#cuT').textContent='Bhoot has moved';$('#cuP').textContent=`${p.hot.fx}, hand the screen back to the detectives. ${p.hot.dn[p.turn]||''} moves next.`;$('#cuB').textContent='Detectives, continue'}
+  }else cu.hidden=true;
+}
+svg.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const g=e.target.closest&&e.target.closest('.nd');if(!g)return;const n=+g.dataset.n;if(hovN===n)return;hovN=n;
+  const live=P&&P.ph==='play'&&!P.over;drawRoutes(n,routes(live?P:{},n,live?curRound(P):0))});
+svg.addEventListener('pointerout',e=>{const g=e.target.closest&&e.target.closest('.nd');if(!g)return;const to=e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('.nd');if(to===g)return;hovN=null;drawRoutes(...(turnRt||[null,null]))});
+let lastFocusV=-1;
+/* ---------- end-of-game replay ---------- */
+let RP=null,autoKey='',autoT=null;
+const RTY={T:'taxi',B:'bus',R:'train',F:'ferry',L:'launch'},RTN={taxi:'Taxi',bus:'BEST bus',train:'Train',ferry:'Ferry',launch:'Police launch'};
+function decodeRec(rec){return rec.m.split(' ').filter(Boolean).map(x=>{const m=/^([B1-5])([TBRFL])(\d+)(h?)$/.exec(x);return m&&{w:m[1]==='B'?-1:+m[1]-1,t:RTY[m[2]],to:+m[3],h:!!m[4]}}).filter(Boolean)}
+function startReplay(){
+  if(!P||!P.over||!P.rec)return;
+  stopReplay(true);clearTimeout(autoT);hideChooser();
+  const steps=decodeRec(P.rec);
+  RP={steps,k:0,pos:P.rec.s.slice(),round:0,speed:RP&&RP.speed||1,playing:true,timer:null};
+  svg.classList.add('replay');[edgeG,gEv,gHi,gSus,gRt].forEach(x=>x.style.display='none');ghost.style.display='none';gRep.innerHTML='';
+  $('#banner').hidden=true;$('#key').hidden=true;$('#rbar').hidden=false;$('#side').scrollTop=0;
+  fxTok.classList.remove('act');detTok.forEach(t=>t.classList.remove('act'));
+  [fxTok,...detTok].forEach((t,j)=>{t.style.display='none';place(t,RP.pos[j])});
+  rpCap('Start: Bhoot at '+nm(RP.pos[0])+', detectives at their posts.');rpButtons();
+  RP.timer=setTimeout(rpTick,900/RP.speed);
+}
+function rpCap(t){$('#rpCap').textContent=t}
+function rpButtons(){if(!RP)return;$('#rpPlay').textContent=RP.k>=RP.steps.length?'Replay again':RP.playing?'Pause':'Play';$('#rpSpd').textContent=RP.speed+'×'}
+function rpTick(){
+  if(!RP||!RP.playing)return;
+  if(RP.k>=RP.steps.length){RP.playing=false;rpCap(`The end. ${P&&P.over?P.over.why:''}`);rpButtons();return}
+  const s=RP.steps[RP.k++],j=s.w+1,from=RP.pos[j],A=N[from],B=N[s.to];
+  if(s.w===-1)RP.round++;
+  const o=(j-2.5)*2.6,dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,nx=-dy/L*o,ny=dx/L*o;
+  const d=s.t==='ferry'||s.t==='launch'?FP({x:A.x+nx,y:A.y+ny},{x:B.x+nx,y:B.y+ny}):`M${A.x+nx},${A.y+ny}L${B.x+nx},${B.y+ny}`;
+  const g=el('g',{class:'rpg'},gRep);
+  el('path',{d,class:'rpu',stroke:s.w===-1?'#111':DCOL[s.w]},g);el('path',{d,class:'rp '+s.t},g);
+  RP.pos[j]=s.to;const tok=s.w===-1?fxTok:detTok[s.w];
+  tok.parentNode.appendChild(tok);place(tok,s.to);
+  [fxTok,...detTok].forEach(t=>t.classList.remove('act'));tok.classList.add('act');
+  const who=s.w===-1?'Bhoot':DNAME[s.w];
+  rpCap(`Round ${Math.max(1,RP.round)} · ${who}: ${RTN[s.t]} to ${nm(s.to)}${s.h?' (hidden from the detectives)':''}`);
+  rpButtons();
+  RP.timer=setTimeout(rpTick,(s.w===-1?1100:700)/RP.speed);
+}
+function stopReplay(keepUI){
+  if(!RP&&keepUI)return;
+  if(RP)clearTimeout(RP.timer);
+  const was=!!RP;RP=null;
+  svg.classList.remove('replay');[edgeG,gEv,gHi,gSus,gRt].forEach(x=>x&&(x.style.display=''));if(gRep)gRep.innerHTML='';
+  $('#rbar').hidden=true;$('#key').hidden=false;
+  if(was&&!keepUI&&P)show(P);
+}
+$('#rpPlay').onclick=()=>{if(!RP)return;if(RP.k>=RP.steps.length){startReplay();return}RP.playing=!RP.playing;rpButtons();if(RP.playing)rpTick();else clearTimeout(RP.timer)};
+$('#rpSpd').onclick=()=>{if(!RP)return;RP.speed=RP.speed>=4?1:RP.speed*2;rpButtons()};
+$('#rpRe').onclick=()=>startReplay();
+$('#rpX').onclick=()=>stopReplay();
+function again(){
+  if(role==='host'){G={ph:'lobby',seats:G.seats.slice(),v:G.v};commit();return}
+  startLocal(G?G.mode:'det',G&&G.hot);
+}
+function startLocal(mode,hot){
+  stopReplay();leaveRoom();role='local';hotShow=false;curtain=null;G=newGame(mode,null,hot);dblArm=false;launchArm=false;botPlan=null;$('#start').hidden=true;$('#hotForm').hidden=true;commit();
+  vb={...FULL};setVB();
+}
+function optDraw(){document.querySelectorAll('[data-o]').forEach(i=>i.checked=!!OPT[i.dataset.o]);document.querySelectorAll('.osb').forEach(b=>b.classList.toggle('on',OPT[b.dataset.k]===b.dataset.v))}
+function saveOpt(){OPT=cleanOpt(OPT);try{localStorage.setItem('my-opt',JSON.stringify(OPT))}catch(e){}optDraw()}
+document.querySelectorAll('[data-o]').forEach(i=>i.onchange=()=>{OPT[i.dataset.o]=i.checked;saveOpt()});
+document.querySelectorAll('.osb').forEach(b=>b.onclick=()=>{OPT[b.dataset.k]=b.dataset.v;saveOpt()});
+optDraw();
+const optSummary=o=>[o.len==='quick'?'quick game':'standard game',`${o.diff} computer`,o.ev&&'Mumbai events',o.rush&&'rush hour',o.pow&&'detective powers'].filter(Boolean).join(', ');
+$('#mDet').onclick=()=>startLocal('det');
+$('#mFug').onclick=()=>startLocal('fug');
+$('#cuB').onclick=()=>{if(curtain==='fx'){hotShow=true;curtain=null;show(pub(G))}else{curtain=null;show(pub(G))}};
+const HS={fx:true,k:2,names:[]};
+try{Object.assign(HS,JSON.parse(localStorage.getItem('my-hot')||'{}'))}catch(e){}
+function hotDraw(){
+  document.querySelectorAll('.seg').forEach(b=>b.classList.toggle('on',(b.dataset.fx==='1')===HS.fx));
+  $('#hFxRow').hidden=!HS.fx;
+  if(HS.fxName)$('#hFx').value=HS.fxName;
+  $('#hCount').innerHTML=[1,2,3,4,5].map(k=>`<button class="btn o seg cnt ${k===HS.k?'on':''}" data-k="${k}">${k}</button>`).join('');
+  $('#hCount').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{hotRead();HS.k=+b.dataset.k;hotDraw()});
+  $('#hNames').innerHTML=Array.from({length:HS.k},(_,j)=>`<input type="text" maxlength="20" data-h="${j}" placeholder="Detective player ${j+1}" value="${esc(HS.names[j]||'')}">`).join('');
+  const nm2=j=>HS.names[j]||`Player ${j+1}`;
+  const plan=Array.from({length:HS.k},(_,j)=>`${nm2(j)}: ${DNAME.filter((_,i)=>i%HS.k===j).join(', ')}`);
+  const humans=HS.k+(HS.fx?1:0);
+  $('#hPlan').textContent=humans<2?'Add a second player, or let a player be Bhoot.':plan.join(' · ');
+  $('#hGo').disabled=humans<2;
+  $('#hNames').querySelectorAll('input').forEach(i=>i.oninput=()=>{hotRead();const humans=HS.k+(HS.fx?1:0);$('#hPlan').textContent=humans<2?'Add a second player, or let a player be Bhoot.':Array.from({length:HS.k},(_,j)=>`${HS.names[j]||`Player ${j+1}`}: ${DNAME.filter((_,i)=>i%HS.k===j).join(', ')}`).join(' · ')});
+}
+function hotRead(){HS.fxName=($('#hFx').value||'').trim().slice(0,20);$('#hNames').querySelectorAll('input').forEach(i=>{HS.names[+i.dataset.h]=(i.value||'').trim().slice(0,20)});try{localStorage.setItem('my-hot',JSON.stringify(HS))}catch(e){}}
+document.querySelectorAll('.seg[data-fx]').forEach(b=>b.onclick=()=>{hotRead();HS.fx=b.dataset.fx==='1';hotDraw()});
+$('#mHot').onclick=()=>{$('#hotForm').hidden=false;hotDraw();$('#hotForm').scrollIntoView({block:'nearest'})};
+$('#hBack').onclick=()=>{$('#hotForm').hidden=true};
+$('#hGo').onclick=()=>{hotRead();if(HS.k+(HS.fx?1:0)<2)return;
+  const dn=DNAME.map((_,i)=>HS.names[i%HS.k]||`Player ${i%HS.k+1}`);
+  startLocal('hot',{fx:HS.fx?(HS.fxName||'Bhoot player'):null,dn});};
+$('#bNew').onclick=()=>{hideChooser();$('#start').hidden=false};
+$('#bRules').onclick=()=>{$('#rules').hidden=false};
+$('#bRulesX').onclick=()=>{$('#rules').hidden=true};
+$('#rules').onclick=e=>{if(e.target.id==='rules')$('#rules').hidden=true};
+$('#start').onclick=e=>{if(e.target.id==='start'&&G)$('#start').hidden=true};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideChooser();$('#rules').hidden=true;if(G)$('#start').hidden=true}});
+
+/* ---------- online co-op over the room capability ---------- */
+let RM=null,NR=null,myPeer=null,code='',aSeq=0,wSeq=0,lastS=null;
+const names={},known=new Set(),acks={},wacks={};
+function peerName(peer){return names[peer]||'Player'}
+let myName='';try{myName=localStorage.getItem('my-name')||''}catch(e){}
+$('#iName').value=myName;
+/* Peer-to-peer rooms for when the page is hosted anywhere other than Claude (e.g. GitHub Pages).
+   The host's browser keeps the game; PeerJS's public server only introduces the browsers to each other. */
+const PEER_PREFIX='mumbai-yard-v1-';
+function loadPeerJS(){return new Promise((res,rej)=>{if(window.Peer)return res();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=()=>res();sc.onerror=()=>rej({code:'no-peerjs'});document.head.appendChild(sc)})}
+function mkRoom(){
+  const r={me:null,cbs:[],roster:new Map()};
+  r.list=()=>[...r.roster].map(([peer,presence])=>({peer,presence,kind:'viewer',sameTab:peer===r.me}));
+  r.emit=left=>{const ch={peers:r.list(),left:left.map(peer=>({peer}))};r.cbs.forEach(f=>{try{f(ch)}catch(e){console.error(e)}})};
+  r.onPeers=f=>{r.cbs.push(f);setTimeout(()=>r.emit([]),0)};
+  r.peers=()=>r.list();
+  return r;
+}
+function hostRoom(name){return new Promise((res,rej)=>{
+  const id=PEER_PREFIX+name,peer=new Peer(id),r=mkRoom(),conns=new Map();let opened=false;
+  r.me=id;r.roster.set(id,{});
+  const bcast=()=>{const msg={k:'roster',peers:[...r.roster]};for(const c of conns.values())if(c.open)try{c.send(msg)}catch(e){}};
+  r.presence=p=>{r.roster.set(id,{...r.roster.get(id),...p});bcast();r.emit([]);return Promise.resolve()};
+  r.leave=()=>{try{peer.destroy()}catch(e){}};
+  peer.on('open',()=>{opened=true;res(r)});
+  peer.on('error',e=>{if(!opened)rej({code:e.type});else console.warn('peer',e.type)});
+  peer.on('disconnected',()=>{if(!peer.destroyed)try{peer.reconnect()}catch(e){}});
+  peer.on('connection',c=>{
+    c.on('open',()=>{conns.set(c.peer,c);if(!r.roster.has(c.peer))r.roster.set(c.peer,{});bcast();r.emit([])});
+    c.on('data',m=>{if(m&&m.k==='pres'&&m.p&&typeof m.p==='object'){const q={...m.p};delete q.h;delete q.s;r.roster.set(c.peer,{...(r.roster.get(c.peer)||{}),...q});bcast();r.emit([])}});
+    const gone=()=>{if(!conns.has(c.peer))return;conns.delete(c.peer);r.roster.delete(c.peer);bcast();r.emit([c.peer])};
+    c.on('close',gone);c.on('error',gone);
+  });
+})}
+function clientRoom(name){return new Promise((res,rej)=>{
+  const peer=new Peer(),r=mkRoom();let conn=null,done=false;
+  const fail=e=>{if(done)return;done=true;rej({code:e&&e.type||'error'});try{peer.destroy()}catch(_){}};
+  r.presence=p=>{if(conn&&conn.open)try{conn.send({k:'pres',p})}catch(e){}return Promise.resolve()};
+  r.leave=()=>{try{peer.destroy()}catch(e){}};
+  peer.on('open',me=>{r.me=me;conn=peer.connect(PEER_PREFIX+name,{reliable:true});
+    conn.on('open',()=>{if(done)return;done=true;res(r)});
+    conn.on('data',m=>{if(!m||m.k!=='roster'||!Array.isArray(m.peers))return;
+      const nr=new Map(m.peers.filter(x=>Array.isArray(x)&&typeof x[0]==='string').map(([a,b])=>[a,b&&typeof b==='object'?b:{}]));
+      const left=[...r.roster.keys()].filter(k=>!nr.has(k));r.roster=nr;r.emit(left)});
+    conn.on('close',()=>{const left=[...r.roster.keys()].filter(k=>k!==r.me);r.roster=new Map();r.emit(left)});
+  });
+  peer.on('error',e=>{if(!done)fail(e);else console.warn('peer',e.type)});
+  setTimeout(()=>fail({type:'timeout'}),20000);
+})}
+const PeerRoom={peerjs:true,join:(name,asHost)=>loadPeerJS().then(()=>asHost?hostRoom(name):clientRoom(name))};
+const roomJoin=(name,asHost)=>RM.peerjs?RM.join(name,asHost):RM.join(name);
+const ERRS={'peer-unavailable':'No game with that code is open right now. Check the code with your host.','unavailable-id':'That room code is taken; try hosting again.',timeout:'Timed out reaching the game. Check your connection and try again.','no-peerjs':'Could not load the online play library. Check your internet connection.',network:'Could not reach the matchmaking server. Check your connection.','server-error':'The matchmaking server had a problem. Try again in a minute.','socket-error':'Could not reach the matchmaking server. Check your connection.','browser-incompatible':'This browser can’t do peer-to-peer play. Try Chrome, Edge, Firefox or Safari.'};
+const errText=e=>ERRS[e&&e.code]||('Could not connect ('+(e&&e.code||'error')+').');
+function onlineReady(ok){
+  $('#onNote').textContent=!ok?'Online play is not available here. Solo games work anywhere.':RM&&RM.peerjs?'Host a game, then send friends the invite link or the 4-letter code. Everyone plays in their own browser, on any computer or phone.':'Host a game and share the code, or join a friend’s room. Everyone needs this page open in Claude; share it from the Share button first.';
+  $('#onForm').hidden=!ok;
+}
+const usePeer=()=>{RM=PeerRoom;onlineReady(true)};
+if(window.claude&&typeof window.claude.use==='function'){
+  window.claude.use('room').then(r=>{if(r){RM=r;onlineReady(true)}else usePeer()}).catch(usePeer);
+}else usePeer();
+const inviteCode=(()=>{try{const c=(new URLSearchParams(location.search).get('room')||'').toUpperCase();return /^[A-Z0-9]{4,6}$/.test(c)?c:''}catch(e){return''}})();
+if(inviteCode){$('#iCode').value=inviteCode;$('#onErr').textContent=`You’ve been invited to room ${inviteCode}. Type your name and press Join.`;setTimeout(()=>{const o=document.querySelector('.online:last-of-type');o&&o.scrollIntoView({block:'nearest'});$('#iName').focus()},300)}
+const inviteLink=()=>location.origin+location.pathname+'?room='+code;
+function readName(){myName=($('#iName').value||'').trim().slice(0,20)||'Detective';try{localStorage.setItem('my-name',myName)}catch(e){}return myName}
+const randCode=()=>Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
+async function hostGame(){
+  readName();leaveRoom();$('#onErr').textContent='Opening room…';
+  for(let tries=0;;tries++){code=randCode();
+    try{NR=await roomJoin('my-'+code.toLowerCase(),true);break}
+    catch(e){NR=null;if(e&&e.code==='unavailable-id'&&tries<3)continue;$('#onErr').textContent=RM.peerjs?errText(e):'Could not open a room here ('+(e&&e.code||'error')+').';return}}
+  role='host';myPeer=null;G={ph:'lobby',seats:[null,null,null,null,null],v:0};
+  NR.onPeers(onHostPeers);NR.presence({n:myName,h:1}).catch(()=>{});
+  $('#start').hidden=true;$('#onErr').textContent='';commit();
+}
+async function joinGame(){
+  readName();const c=($('#iCode').value||'').trim().toUpperCase();
+  if(!/^[A-Z0-9]{4,6}$/.test(c)){$('#onErr').textContent='Enter the 4-letter room code from your host.';return}
+  leaveRoom();$('#onErr').textContent='Joining…';
+  try{NR=await roomJoin('my-'+c.toLowerCase(),false)}catch(e){$('#onErr').textContent=RM.peerjs?errText(e):'Could not join ('+(e&&e.code||'error')+').';NR=null;return}
+  code=c;role='client';myPeer=null;G=null;lastS=null;P=null;
+  NR.onPeers(onClientPeers);NR.presence({n:myName}).catch(()=>{});
+  $('#start').hidden=true;$('#onErr').textContent='';
+  $('#status').className='status';$('#status').innerHTML=`<div><small>Room ${esc(code)}</small><strong>Looking for the host…</strong></div>`;
+  renderLobby(null);$('#lobby').hidden=false;
+}
+function leaveRoom(){if(NR){try{NR.leave()}catch(e){}}NR=null;if(role!=='local'){role='local';$('#lobby').hidden=true}}
+$('#bHost').onclick=hostGame;$('#bJoin').onclick=joinGame;
+$('#iCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinGame()});
+function notePeers(ch){
+  for(const p of ch.peers){if(p.sameTab)myPeer=p.peer;const n=p.presence&&p.presence.n;if(typeof n==='string')names[p.peer]=n.replace(/[\u0000-\u001f]/g,'').slice(0,20)||'Player'}
+}
+function onHostPeers(ch){
+  notePeers(ch);if(!G)return;let ch2=false;
+  if(myPeer&&!G.seats.includes(myPeer)&&!known.has(myPeer)){known.add(myPeer);const f=G.seats.indexOf(null);if(f>=0){G.seats[f]=myPeer;ch2=true}}
+  for(const p of ch.peers){
+    if(p.sameTab||p.kind!=='viewer')continue;const pr=p.presence||{};
+    if(typeof pr.n==='string'&&!known.has(p.peer)){known.add(p.peer);if(G.ph==='lobby'){const f=G.seats.indexOf(null);if(f>=0)G.seats[f]=p.peer}ch2=true;if(G.msgs)say(G,`${peerName(p.peer)} joined.`)}
+    const w=pr.w;if(w&&typeof w==='object'&&+w.q>(wacks[p.peer]||0)){wacks[p.peer]=+w.q;const s=+w.s;
+      if(s===-1){G.seats=G.seats.map(x=>x===p.peer?null:x);ch2=true}
+      else if(s>=0&&s<5&&G.seats[s]==null){G.seats=G.seats.map(x=>x===p.peer?null:x);G.seats[s]=p.peer;ch2=true}}
+    const a=pr.a;if(a&&typeof a==='object'&&+a.q>(acks[p.peer]||0)){acks[p.peer]=+a.q;apply(p.peer,a)}
+  }
+  for(const p of ch.left){if(G.seats.includes(p.peer)){G.seats=G.seats.map(x=>x===p.peer?null:x);if(G.msgs)say(G,`${peerName(p.peer)} left; the computer takes over.`);ch2=true}known.delete(p.peer)}
+  if(ch2)commit();else if(G.ph==='lobby')show(pub(G));
+}
+function clean(s){
+  if(!s||typeof s!=='object')return null;
+  const seats=Array.isArray(s.seats)?s.seats.slice(0,5).map(x=>typeof x==='string'?x:null):[null,null,null,null,null];
+  while(seats.length<5)seats.push(null);
+  if(s.ph==='lobby')return{ph:'lobby',seats,v:+s.v||0};
+  const okN=n=>Number.isInteger(n)&&n>=0&&n<N.length;
+  if(!Array.isArray(s.det)||s.det.length!==5||!s.det.every(d=>d&&okN(d.p)&&Array.isArray(d.tk)))return null;
+  const o=cleanOpt(s.opt),LL=LEN[o.len],int=x=>Number.isInteger(x)?x:0;
+  const nz=s.naka&&Array.isArray(s.naka.z)?s.naka.z.filter(okN).slice(0,24):[];
+  return{ph:'play',mode:'det',seats,v:+s.v||0,opt:o,maxr:LL.maxr,rev:LL.rev,
+    ev:s.ev&&Number.isInteger(s.ev.i)&&EVENTS[s.ev.i]?{i:s.ev.i,from:int(s.ev.from),to:int(s.ev.to)}:null,
+    naka:nz.length?{z:nz,at:okN(s.naka.at)?s.naka.at:nz[0],to:int(s.naka.to)}:null,
+    pw:[0,1,2,3,4].map(j=>!!(Array.isArray(s.pw)&&s.pw[j])),free:Number.isInteger(s.free)&&s.free>=0&&s.free<5?s.free:null,
+    cctv:s.cctv&&okN(s.cctv.p)?{r:int(s.cctv.r),p:s.cctv.p}:null,
+    log:(Array.isArray(s.log)?s.log:[]).slice(0,LL.maxr).map(e=>({t:FROM[e&&e.t]?e.t:'H',...(e&&okN(e.a)?{a:e.a}:{}),...(e&&e.x?{x:1}:{})})),
+    det:s.det.map(d=>({p:d.p,tk:TY.map((_,j)=>Math.max(0,Math.min(99,+d.tk[j]||0)))})),
+    turn:Number.isInteger(s.turn)&&s.turn>=-1&&s.turn<5?s.turn:-1,fxLeft:+s.fxLeft||0,dbling:!!s.dbling,hid:+s.hid||0,dbl:+s.dbl||0,
+    seen:okN(s.seen)?s.seen:null,sus:(Array.isArray(s.sus)?s.sus:[]).filter(okN),msgs:(Array.isArray(s.msgs)?s.msgs:[]).slice(0,9).map(m=>String(m).slice(0,160)),
+    over:s.over&&typeof s.over==='object'?{w:s.over.w==='det'?'det':'fug',why:String(s.over.why||'').slice(0,200)}:null,
+    fx:s.over&&okN(s.fx)?s.fx:undefined,
+    rec:s.over&&s.rec&&Array.isArray(s.rec.s)&&s.rec.s.length===6&&s.rec.s.every(okN)&&typeof s.rec.m==='string'?{s:s.rec.s.slice(),m:s.rec.m.slice(0,4000).split(' ').filter(x=>/^[B1-5][TBRFL]\d{1,3}h?$/.test(x)&&okN(+x.slice(2).replace('h',''))).join(' ')}:undefined};
+}
+function onClientPeers(ch){
+  notePeers(ch);
+  const h=ch.peers.find(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.h&&p.presence.s);
+  if(!h){$('#status').className='status';$('#status').innerHTML=`<div><small>Room ${esc(code)}</small><strong>${P?'The host has left the room':'Looking for the host…'}</strong></div>`;renderLobby(P);return}
+  if(h.presence.s!==lastS){lastS=h.presence.s;const c=clean(lastS);if(c)show(c)}else if(P&&P.ph==='lobby')show(P);
+}
+function takeSeat(i){
+  if(role==='host'){G.seats=G.seats.map(x=>x===myPeer?null:x);if(i>=0&&G.seats[i]==null)G.seats[i]=myPeer;commit();return}
+  if(role==='client'&&NR){wSeq++;NR.presence({w:{q:wSeq,s:i}}).catch(()=>{})}
+}
+function renderLobby(p){
+  const lob=$('#lobby');if(role==='local'){lob.hidden=true;return}
+  const peers=NR?NR.peers().filter(x=>x.kind==='viewer'&&x.presence&&typeof x.presence.n==='string'):[];
+  const seats=p?p.seats:[null,null,null,null,null];
+  let h=`<div class="row" style="justify-content:space-between"><div><div class="note">Room code</div><div class="code">${esc(code)}</div></div><div class="row">${RM&&RM.peerjs?'<button class="btn o" id="bLink">Copy invite link</button>':''}<button class="btn o" id="bCopy">Copy code</button><button class="btn o" id="bLeave">Leave</button></div></div>`;
+  if(!p||p.ph==='lobby'){
+    h+=`<h3 style="margin-top:12px">Players here (${peers.length}/5)</h3><div class="note" style="margin-bottom:6px">${peers.map(x=>esc(x.sameTab?'You':peerName(x.peer))+(x.presence.h?' (host)':'')).join(', ')||'Just you so far'}</div>`;
+    h+=`<h3>Detective seats</h3>`+seats.map((s,i)=>`<div class="det"><span class="dot" style="background:${DCOL[i]}"></span><div class="nm">${esc(DNAME[i])}<small>${s==null?'Computer':s===myPeer?'You':esc(peerName(s))}</small></div><div>${s==null?`<button class="take" data-seat="${i}">Take</button>`:s===myPeer?`<button class="take" data-seat="-1">Leave</button>`:(role==='host'?`<button class="take" data-kick="${i}">Give to computer</button>`:'')}</div></div>`).join('');
+    h+=role==='host'?`<div class="row" style="margin-top:12px"><button class="btn y" id="bStart">Start the hunt</button></div><p class="note">Rules: ${esc(optSummary(OPT))}. Set them on the start screen before hosting. Empty seats are played by the computer. Players can take over a seat mid-game too.</p>`:`<p class="note" style="margin-top:10px">${p?'Waiting for the host to start.':'Connecting…'}</p>`;
+  }
+  lob.innerHTML=h;
+  $('#bCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(code).then(()=>{$('#bCopy').textContent='Copied'},()=>{})};
+  const bl=$('#bLink');if(bl)bl.onclick=()=>{const u=inviteLink();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{bl.textContent='Link copied'},()=>{prompt('Send this link to your friends:',u)})};
+  $('#bLeave').onclick=()=>{leaveRoom();G=null;P=null;$('#cityS').hidden=true;gEv.innerHTML='';turnRt=null;drawRoutes(null,null);$('#start').hidden=false;$('#status').innerHTML='<div><small>Mumbai Yard</small><strong>Pick a game to begin</strong></div>';$('#feed').innerHTML='';detTok.forEach(t=>t.style.display='none');fxTok.style.display='none';ghost.style.display='none';gHi.innerHTML='';gSus.innerHTML='';$('#banner').hidden=true};
+  lob.querySelectorAll('[data-seat]').forEach(b=>b.onclick=()=>takeSeat(+b.dataset.seat));
+  lob.querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>{G.seats[+b.dataset.kick]=null;commit()});
+  const bs=$('#bStart');if(bs)bs.onclick=()=>{G=newGame('det',G.seats.slice());commit()};
+}
+window.__my={get G(){return G},get RP(){return RP},send:a=>send(a),N,nb,D,EL,EVENTS,sim:{newGame,botDet,botFx,botPow,usePow,fxMove,detMove,nextDet,legalDet,legalFx,routes,expand}};
+}
+</script>
+</body>
+</html>
