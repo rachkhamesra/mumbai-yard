@@ -1004,10 +1004,10 @@ function mq(url,will){return new Promise((res,rej)=>{let done=false;
   const c=mqtt.connect(url,{connectTimeout:8000,reconnectPeriod:2000,clientId:'my'+rid()+rid(),clean:true,will});
   const fail=e=>{if(done)return;done=true;try{c.end(true)}catch(_){}rej(e)};
   c.on('connect',()=>{if(!done){done=true;res(c)}});c.on('error',fail);setTimeout(()=>fail({code:'timeout'}),9000)})}
-function waitRetained(c,topic,ms){return new Promise(res=>{let done=false;
+function waitMsg(c,topic,ms){return new Promise(res=>{let done=false;
   const fin=v=>{if(done)return;done=true;c.removeListener('message',h);res(v)};
   const h=(t,m)=>{if(t===topic){const v=dec(m);if(v)fin(v)}};
-  c.on('message',h);c.subscribe(topic,{qos:1});setTimeout(()=>fin(null),ms)})}
+  c.on('message',h);setTimeout(()=>fin(null),ms)})}
 function mkRoom(){
   const r={me:null,cbs:[],roster:new Map()};
   r.list=()=>[...r.roster].map(([peer,presence])=>({peer,presence,kind:'viewer',sameTab:peer===r.me}));
@@ -1016,36 +1016,51 @@ function mkRoom(){
   r.peers=()=>r.list();
   return r;
 }
+const sub=(c,t)=>new Promise(r=>c.subscribe(t,{qos:1},()=>r()));
+// host: answers hellos, sends the roster (with the game state) on every change and as a heartbeat
 async function hostRoom(name){
   const base=TOPIC+name,me='h'+rid();let c=null;
-  for(const url of BROKERS){try{c=await mq(url,{topic:base+'/h',payload:'',qos:1,retain:true});break}catch(e){}}
+  for(const url of BROKERS){try{c=await mq(url,{topic:base+'/bye',payload:enc({id:me}),qos:1});break}catch(e){}}
   if(!c)throw{code:'network'};
-  if(await waitRetained(c,base+'/h',1200)){c.end(true);throw{code:'unavailable-id'}}
-  const r=mkRoom();r.me=me;r.roster.set(me,{});
-  const pub=()=>c.publish(base+'/h',enc({peers:[...r.roster]}),{qos:1,retain:true});
+  await sub(c,base+'/h');c.publish(base+'/hello','{"q":1}',{qos:1});
+  if(await waitMsg(c,base+'/h',1500)){c.end(true);throw{code:'unavailable-id'}}
+  c.unsubscribe(base+'/h');
+  const r=mkRoom(),seen=new Map();r.me=me;r.roster.set(me,{});
+  const pub=()=>{if(c.connected)c.publish(base+'/h',enc({peers:[...r.roster]}),{qos:1})};
   r.presence=p=>{r.roster.set(me,{...r.roster.get(me),...p});pub();r.emit([]);return Promise.resolve()};
-  c.on('message',(t,m)=>{if(!t.startsWith(base+'/c/'))return;const id=t.slice(base.length+3);if(!/^c[a-z0-9]{3,16}$/.test(id))return;const v=dec(m);
-    if(!v||typeof v!=='object'){if(r.roster.has(id)){r.roster.delete(id);pub();r.emit([id])}return}
-    const q={...v};delete q.h;delete q.s;r.roster.set(id,q);pub();r.emit([])});
-  c.subscribe(base+'/c/+',{qos:1});
+  const drop=id=>{seen.delete(id);if(r.roster.has(id)){r.roster.delete(id);pub();r.emit([id])}};
+  c.on('message',(t,m)=>{
+    if(t===base+'/hello'){pub();return}
+    if(t===base+'/bye'){const v=dec(m);if(v&&typeof v.id==='string'&&v.id!==me)drop(v.id);return}
+    if(!t.startsWith(base+'/c/'))return;const id=t.slice(base.length+3);if(!/^c[a-z0-9]{3,16}$/.test(id))return;
+    const v=dec(m);if(!v||typeof v!=='object')return;seen.set(id,Date.now());
+    const q={...v};delete q.h;delete q.s;const old=r.roster.get(id);
+    if(old&&enc(old)===enc(q))return;r.roster.set(id,q);pub();r.emit([])});
+  await sub(c,base+'/hello');await sub(c,base+'/bye');await sub(c,base+'/c/+');
   c.on('connect',()=>pub());
-  r.leave=()=>{try{c.publish(base+'/h','',{qos:1,retain:true},()=>c.end())}catch(e){}};
+  const hb=setInterval(()=>{pub();const now=Date.now();for(const [id,t] of seen)if(now-t>90000)drop(id)},3000);
+  r.leave=()=>{clearInterval(hb);try{c.publish(base+'/bye',enc({id:me}),{qos:1},()=>c.end())}catch(e){}};
   pub();return r;
 }
+// player: says hello, then keeps sending its presence (name, seat requests, moves) as a heartbeat
 async function clientRoom(name){
   const base=TOPIC+name,me='c'+rid();let myP={},reached=false;
-  for(const url of BROKERS){let c;try{c=await mq(url,{topic:base+'/c/'+me,payload:'',qos:1,retain:true})}catch(e){continue}
-    reached=true;const h=await waitRetained(c,base+'/h',4000);
+  for(const url of BROKERS){let c;try{c=await mq(url,{topic:base+'/bye',payload:enc({id:me}),qos:1})}catch(e){continue}
+    reached=true;await sub(c,base+'/h');c.publish(base+'/hello','{"q":1}',{qos:1});
+    const h=await waitMsg(c,base+'/h',4000);
     if(!h){c.end(true);continue}
-    const r=mkRoom();r.me=me;
-    const apply=v=>{const nr=new Map((v&&Array.isArray(v.peers)?v.peers:[]).filter(x=>Array.isArray(x)&&typeof x[0]==='string').map(([a,b])=>[a,b&&typeof b==='object'?b:{}]));
+    const r=mkRoom();r.me=me;let hostSeen=Date.now(),last='';
+    const apply=v=>{hostSeen=Date.now();const key=enc(v);if(key===last)return;last=key;
+      const nr=new Map((v&&Array.isArray(v.peers)?v.peers:[]).filter(x=>Array.isArray(x)&&typeof x[0]==='string').map(([a,b])=>[a,b&&typeof b==='object'?b:{}]));
       const left=[...r.roster.keys()].filter(k=>!nr.has(k));r.roster=nr;r.emit(left)};
-    c.on('message',(t,m)=>{if(t===base+'/h')apply(dec(m))});
-    c.subscribe(base+'/h',{qos:1});
-    const send=()=>c.publish(base+'/c/'+me,enc(myP),{qos:1,retain:true});
+    c.on('message',(t,m)=>{const v=dec(m);if(!v)return;if(t===base+'/h')apply(v);
+      else if(t===base+'/bye'&&typeof v.id==='string'&&r.roster.has(v.id)&&(r.roster.get(v.id)||{}).h){const left=[...r.roster.keys()];r.roster=new Map();last='';r.emit(left)}});
+    await sub(c,base+'/bye');
+    const send=()=>{if(c.connected&&Object.keys(myP).length)c.publish(base+'/c/'+me,enc(myP),{qos:1})};
     r.presence=p=>{myP={...myP,...p};send();return Promise.resolve()};
-    c.on('connect',()=>{if(Object.keys(myP).length)send()});
-    r.leave=()=>{try{c.publish(base+'/c/'+me,'',{qos:1,retain:true},()=>c.end())}catch(e){}};
+    c.on('connect',()=>{send();c.publish(base+'/hello','{"q":1}',{qos:1})});
+    const hb=setInterval(()=>{send();if(Date.now()-hostSeen>90000&&r.roster.size){const left=[...r.roster.keys()];r.roster=new Map();last='';r.emit(left)}},5000);
+    r.leave=()=>{clearInterval(hb);try{c.publish(base+'/bye',enc({id:me}),{qos:1},()=>c.end())}catch(e){}};
     apply(h);return r;
   }
   throw{code:reached?'peer-unavailable':'network'};
