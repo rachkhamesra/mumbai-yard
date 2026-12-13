@@ -13,6 +13,7 @@
 --bg:light-dark(#f3f0e8,#121316);--ink:light-dark(#141518,#edece7);--mut:light-dark(#5b5d64,#a4a5aa);
 --card:light-dark(#fff,#1c1e22);--line:light-dark(#dcd6c9,#30333a);
 --sea:light-dark(#b8d9df,#102e3c);--sea2:light-dark(#83bccb,#1e4b59);--land:light-dark(#f5efdf,#303630);--park:light-dark(#c8d9ad,#3a503b);
+--forest:light-dark(#6f9678,#385b49);--forest-deep:light-dark(#49785f,#284638);--urban:light-dark(#b6b4a2,#777d70);--wetland:light-dark(#8cae93,#456956);--sand:light-dark(#e7d6af,#77735b);
 --coast:light-dark(#779e98,#66877e);--map-ink:light-dark(#243e46,#dce5dc);--map-grid:light-dark(#497c85,#a2c8ca);
 --yel:#f7c600;--red:#d4202a;--rail:light-dark(#29337d,#9aa6ff);--taxi:light-dark(#a87f00,#f7c600);--fer:light-dark(#fff,#bfe9f7);
 --node:light-dark(#fff,#e9e7e0);--nodeS:light-dark(#1d1e22,#0c0d0f);--halo:light-dark(#f5efdf,#303630)}
@@ -141,8 +142,16 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
 .map-art{pointer-events:none}
 .coast-shelf{fill:none;stroke:var(--sea2);stroke-width:22;opacity:.28;stroke-linejoin:round}
 .coast-shore{fill:none;stroke:var(--coast);stroke-width:1.3;stroke-linejoin:round;opacity:.8}
-.map-grid{fill:url(#atlas-grid);opacity:.12}
-.land-texture{fill:url(#atlas-paper);opacity:.35}
+.map-grid{fill:url(#atlas-grid);opacity:.045}
+.land-texture{fill:url(#atlas-paper);opacity:.22}
+.terrain-water{fill:url(#terrain-ocean);pointer-events:none}
+.terrain-urban{fill:url(#terrain-blocks);opacity:.28}
+.terrain-forest{fill:url(#terrain-canopy)}
+.terrain-hill{fill:url(#terrain-hill);opacity:.65}
+.terrain-wetland{fill:var(--wetland);opacity:.6}
+.terrain-contour{fill:none;stroke:var(--forest-deep);stroke-width:1;opacity:.16;stroke-linecap:round;stroke-linejoin:round}
+.terrain-beach{fill:none;stroke:var(--sand);stroke-width:5;opacity:.7;stroke-linecap:round}
+.terrain-lake{fill:var(--sea2);stroke:var(--coast);stroke-width:.8}
 .park{stroke:var(--coast);stroke-width:1;stroke-dasharray:2 4}
 .map-caption{font:600 10px "Work Sans",sans-serif;letter-spacing:2.5px;fill:var(--map-ink);opacity:.6}
 .compass{fill:none;stroke:var(--map-ink);stroke-width:1.4}
@@ -439,7 +448,25 @@ function drawMap(){
   const paper=el('pattern',{id:'atlas-paper',width:12,height:12,patternUnits:'userSpaceOnUse'},defs);
   el('circle',{cx:2,cy:3,r:.55,fill:'var(--coast)'},paper);
   el('circle',{cx:9,cy:10,r:.35,fill:'var(--coast)'},paper);
+  // Lightweight, hand-shaped terrain: geographic character without tile downloads.
+  const ocean=el('radialGradient',{id:'terrain-ocean',cx:'65%',cy:'42%',r:'80%'},defs);
+  el('stop',{offset:'0%','stop-color':'var(--sea2)','stop-opacity':.35},ocean);
+  el('stop',{offset:'100%','stop-color':'var(--sea)','stop-opacity':0},ocean);
+  const canopy=el('linearGradient',{id:'terrain-canopy',x1:'0%',y1:'0%',x2:'100%',y2:'75%'},defs);
+  el('stop',{offset:'0%','stop-color':'var(--forest)'},canopy);
+  el('stop',{offset:'55%','stop-color':'var(--forest-deep)'},canopy);
+  el('stop',{offset:'100%','stop-color':'var(--forest)'},canopy);
+  const hill=el('radialGradient',{id:'terrain-hill',cx:'36%',cy:'28%',r:'65%'},defs);
+  el('stop',{offset:'0%','stop-color':'var(--park)','stop-opacity':.9},hill);
+  el('stop',{offset:'100%','stop-color':'var(--forest-deep)','stop-opacity':0},hill);
+  const blocks=el('pattern',{id:'terrain-blocks',width:32,height:28,patternUnits:'userSpaceOnUse',patternTransform:'rotate(-16)'},defs);
+  for(const [x,y,w,h] of [[2,2,10,6],[16,2,13,8],[2,13,7,12],[12,14,17,10]])
+    el('rect',{x,y,width:w,height:h,rx:1,fill:'var(--urban)'},blocks);
+  for(const [id,land] of [['terrain-island',LAND1],['terrain-mainland',LAND2]]){
+    const clip=el('clipPath',{id},defs);el('path',{d:P2(land)},clip);
+  }
   const art=el('g',{class:'map-art','aria-hidden':'true'},svg);
+  el('rect',{x:-2000,y:-2000,width:5000,height:5500,class:'terrain-water'},art);
   el('rect',{x:-2000,y:-2000,width:5000,height:5500,class:'map-grid'},art);
   for(const land of [LAND1,LAND2])el('path',{d:P2(land),class:'coast-shelf'},art);
   for(const land of [LAND1,LAND2]){
@@ -447,15 +474,42 @@ function drawMap(){
     el('path',{d:P2(land),class:'land-texture'},art);
     el('path',{d:P2(land),class:'coast-shore'},art);
   }
+  const island=el('g',{'clip-path':'url(#terrain-island)'},art);
+  const mainland=el('g',{'clip-path':'url(#terrain-mainland)'},art);
+  for(const group of [island,mainland])el('rect',{x:0,y:0,width:MW,height:MH,class:'terrain-urban'},group);
+  const patch=(pts,cls,parent)=>el('path',{d:P2(pts),class:cls},parent);
+  // Sanjay Gandhi National Park / Aarey: a connected green spine in the north.
+  const forest=[[19.27,72.855],[19.255,72.879],[19.26,72.918],[19.24,72.94],[19.215,72.955],[19.19,72.944],[19.168,72.925],[19.155,72.902],[19.131,72.888],[19.139,72.862],[19.16,72.852],[19.182,72.866],[19.207,72.849],[19.232,72.859]];
+  patch(forest,'terrain-forest',island);
+  patch(forest,'terrain-hill',island);
+  // Creek-side mangroves and the wooded hills behind Navi Mumbai.
+  patch([[19.2,72.97],[19.16,72.94],[19.12,72.934],[19.08,72.952],[19.05,72.947],[19.03,72.972],[19.11,72.98],[19.2,72.99]],'terrain-wetland',island);
+  patch([[19.27,73.035],[19.23,73.019],[19.19,73.041],[19.145,73.025],[19.105,73.047],[19.06,73.033],[19.01,73.057],[18.96,73.045],[18.9,73.065],[18.87,73.08],[19.27,73.08]],'terrain-forest',mainland);
+  patch([[19.27,73.035],[19.23,73.019],[19.19,73.041],[19.145,73.025],[19.105,73.047],[19.06,73.033],[19.01,73.057],[18.96,73.045],[18.9,73.065],[18.87,73.08],[19.27,73.08]],'terrain-hill',mainland);
+  for(const pts of [
+    [[19.25,72.883],[19.23,72.873],[19.21,72.885],[19.19,72.901],[19.17,72.895]],
+    [[19.25,72.907],[19.23,72.898],[19.21,72.91],[19.19,72.922]],
+    [[19.23,73.05],[19.2,73.06],[19.17,73.047],[19.14,73.062]],
+    [[19.1,73.063],[19.07,73.052],[19.035,73.071]]
+  ])el('path',{d:PATH(pts),class:'terrain-contour'},art);
+  for(const pts of [
+    [[19.17,72.786],[19.15,72.783],[19.138,72.803]],
+    [[19.115,72.815],[19.097,72.82],[19.085,72.819]],
+    [[18.958,72.795],[18.95,72.796],[18.945,72.8]]
+  ])el('path',{d:PATH(pts),class:'terrain-beach'},island);
+  for(const pts of [
+    [[19.145,72.895],[19.14,72.905],[19.128,72.912],[19.119,72.9],[19.128,72.889]],
+    [[19.19,72.904],[19.181,72.917],[19.168,72.911],[19.176,72.899]]
+  ])patch(pts,'terrain-lake',island);
   const compass=el('g',{transform:'translate(74 84)',class:'map-art','aria-hidden':'true'},svg);
   el('path',{d:'M0 18V-19M-7-9L0-23L7-9M-13 5H13',class:'compass'},compass);
   const north=el('text',{x:0,y:-32,'text-anchor':'middle',class:'map-caption'},compass);north.textContent='N';
-  const caption=el('text',{x:36,y:37,class:'map-caption','aria-hidden':'true'},svg);caption.textContent='MUMBAI / TRANSIT ATLAS';
+  const caption=el('text',{x:36,y:37,class:'map-caption','aria-hidden':'true'},svg);caption.textContent='MUMBAI / COAST & CITY';
   const E=(la,lo,rx,ry,a)=>{const [cx,cy]=PJ(la,lo);el('ellipse',{cx,cy,rx,ry,...a},svg)};
-  E(19.215,72.893,48,38,{class:'park'});E(19.153,72.874,26,20,{class:'park'});
+
   {const n=N[K.elp];el('ellipse',{cx:n.x,cy:n.y,rx:24,ry:18,class:'land'},svg)}
   for(const r of RIVERS)el('path',{d:PATH(r.p),class:'river','stroke-width':r.w},svg);
-  E(19.127,72.9,10,14,{fill:'var(--sea2)'});
+
   const T=(la,lo,txt,st)=>{const [x,y]=PJ(la,lo);const t=el('text',{x,y,class:'sea-lbl','text-anchor':'middle',style:st||''},svg);t.textContent=txt};
   T(18.97,72.786,'ARABIAN SEA');T(18.915,72.9,'HARBOUR');T(19.205,72.988,'THANE CREEK','font-size:12px');
   const eg=el('g',{},svg);
