@@ -195,7 +195,7 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
         <div class="opts">
           <div class="otog">
             <label><input type="checkbox" data-o="ev"><span><b>Mumbai events</b>Floods, mega blocks, strikes and festival crowds close routes for a round or two.</span></label>
-            <label><input type="checkbox" data-o="rush"><span><b>Rush hour</b>At set rounds trains run express (2 stops), taxis cost detectives 2 tickets and Bhoot's rides are hidden in the crowds.</span></label>
+            <label><input type="checkbox" data-o="rush"><span><b>Rush hour</b>At set rounds trains run express (2 stops), and taxis cost detectives 2 tickets.</span></label>
             <label><input type="checkbox" data-o="pow"><span><b>Detective powers</b>Each detective gets one special move per game.</span></label>
           </div>
           <div class="row"><span class="olab">Computer</span><button class="osb" data-k="diff" data-v="easy">Easy</button><button class="osb" data-k="diff" data-v="normal">Normal</button><button class="osb" data-k="diff" data-v="hard">Hard</button></div>
@@ -252,7 +252,7 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
         <h3>Game options</h3>
         <ul>
           <li><b>Mumbai events:</b> at the start of a round there's a chance of trouble lasting two rounds. Floods and festival crowds close taxi and bus routes into the shaded spots, a mega block shuts one train line, a bus strike stops every bus, and a harbour storm stops every ferry. Closed routes are crossed out in red, for Bhoot and detectives alike.</li>
-          <li><b>Rush hour:</b> on the rounds marked with an orange dot, one train ticket can carry you up to 2 stops along the rails, a taxi ride costs detectives 2 tickets, and Bhoot vanishes into the crowds: his trail shows H for those rounds without using his hidden tickets.</li>
+          <li><b>Rush hour:</b> on the rounds marked with an orange dot, one train ticket can carry you up to 2 stops along the rails and a taxi ride costs detectives 2 tickets. Bhoot's tickets stay visible as usual.</li>
           <li><b>Detective powers</b>, each usable once a game on that detective's turn, before moving: Rane's <i>Naka bandi</i> seals Rane's spot and every spot next to it for Bhoot's next move; Kadam's <i>Jugaad ride</i> makes the next ride free; Shaikh's <i>CCTV check</i> shows where Bhoot was 2 rounds ago; D'Souza's <i>Police launch</i> goes to any ferry pier; Iyer's <i>Informant</i> says roughly how many stops away Bhoot is. With powers on, Bhoot gets 2 extra hidden tickets and 1 extra double move.</li>
           <li><b>Computer:</b> Easy, Normal or Hard sets how sharply the computer plays, whichever side it's on.</li>
         </ul>
@@ -573,8 +573,7 @@ function fxMove(g,to,t,dbl){
   if(t==='hidden'){if(g.fx.hid<=0)return false;g.fx.hid--}
   const real=mv.t,wasHid=t==='hidden';
   if(dbl&&g.fxLeft===1&&!g.dbling&&g.fx.dbl>0&&g.log.length+2<=g.maxr){g.fx.dbl--;g.fxLeft=2;g.dbling=true;say(g,'Bhoot plays a double move!')}
-  const r=g.log.length+1,rv=g.rev.includes(r),crowd=isRush(g,r)&&!rv&&t!=='hidden';
-  if(crowd)t='hidden';
+  const r=g.log.length+1,rv=g.rev.includes(r),crowd=false;
   g.fx.p=to;g.fx.hist.push(to);g.rec.m.push('B'+LET[real]+to+(wasHid||crowd?'h':''));
   const ent={t:LET[t]};if(rv)ent.a=to;if(isRush(g,r))ent.x=1;g.log.push(ent);
   if(rv){g.seen=to;g.sus=[to];say(g,`Round ${r}: Bhoot surfaces at ${nm(to)} (${TN[t]}).`)}
@@ -615,7 +614,7 @@ function newRound(g){
   if(g.opt.ev&&!g.ev&&R>=2&&R<g.maxr&&Math.random()<.45){
     let i;do i=Math.floor(Math.random()*EVENTS.length);while(i===g.lastEv);
     g.ev={i,from:R,to:R+1};g.lastEv=i;say(g,`Round ${R}: ${EVENTS[i].name}! ${EVENTS[i].d}`)}
-  if(isRush(g,R)&&!isRush(g,R-1))say(g,`Rush hour from round ${R}: trains run express, taxis cost detectives 2 tickets, and Bhoot hides in the crowds.`);
+  if(isRush(g,R)&&!isRush(g,R-1))say(g,`Rush hour from round ${R}: trains run express, and taxis cost detectives 2 tickets.`);
   else if(!isRush(g,R)&&isRush(g,R-1))say(g,'Rush hour is over.');
 }
 function nextDet(g,k){
@@ -817,7 +816,7 @@ function renderCity(p,R){
   if(E)h+=`<div class="evc ${E.k}"><b>${esc(E.name)}</b>${esc(E.d)}<small>Rounds ${p.ev.from}–${p.ev.to}. Closed routes are crossed out in red.</small></div>`;
   else if(o.ev&&!p.over)h+=`<div class="note">No disruptions right now. Trouble can strike at the start of any round.</div>`;
   if(o.rush&&!p.over){const ru=LEN[o.len].rush;
-    if(isRush(p,R))h+=`<div class="evc rush"><b>Rush hour</b>Trains run express: one train ticket goes up to 2 stops. Detectives pay 2 taxi tickets per taxi ride. Bhoot hides in the crowds: how he travels isn't shown.</div>`;
+    if(isRush(p,R))h+=`<div class="evc rush"><b>Rush hour</b>Trains run express: one train ticket goes up to 2 stops. Detectives pay 2 taxi tickets per taxi ride.</div>`;
     else{const nx=ru.find(x=>x>R);h+=`<div class="note">${nx?`Rush hour starts in round ${nx}.`:'No more rush hours today.'}</div>`}}
   const nk=nakaOn(p,R);if(nk&&!p.over)h+=`<div class="evc naka"><b>Naka bandi at ${esc(nm(p.naka.at))}</b>Bhoot can’t enter the ringed spots through round ${p.naka.to}.</div>`;
   if(p.cctv)h+=`<div class="note">CCTV saw Bhoot at ${esc(nm(p.cctv.p))} in round ${p.cctv.r}.</div>`;
