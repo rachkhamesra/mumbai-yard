@@ -1163,7 +1163,7 @@ function onClientPeers(ch){
   if(h.presence.s!==lastS){lastS=h.presence.s;const c=clean(lastS);if(c){if(c.ph==='lobby')privFx=null;show(withPriv(c))}}else if(P&&P.ph==='lobby')show(P);
 }
 // seats 0-4 are detectives (a player may hold any number), seat 5 is Bhoot (one player, no detectives)
-const canPrivate=()=>!!(NR&&NR.priv);
+const canPrivate=()=>!!(NR&&(NR.priv||NR.secret));
 function hostSeat(peer,op,s){
   if(!G||!Number.isInteger(s)||s<0||s>5)return false;
   if(s===5){
