@@ -17,4 +17,4 @@ Mumbai events (floods, mega blocks, strikes, festival crowds), rush hour, detect
 
 ## How online play works
 
-The whole game is one static `index.html`. Online games connect browsers directly to each other with WebRTC via [PeerJS](https://peerjs.com/); PeerJS's free public server only introduces the browsers. The host's browser runs the game, so the host should keep the page open until the game ends.
+The whole game is one static `index.html`. Online games pass small messages through a free public MQTT server ([EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker), with [HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/) as a fallback) over a secure web socket, so they work on almost any network. The host's browser runs the game, so the host should keep the page open until the game ends. Messages on a public server can be read by anyone who guesses the room code, so don't put anything private in your player name.

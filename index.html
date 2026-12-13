@@ -993,10 +993,21 @@ const names={},known=new Set(),acks={},wacks={};
 function peerName(peer){return names[peer]||'Player'}
 let myName='';try{myName=localStorage.getItem('my-name')||''}catch(e){}
 $('#iName').value=myName;
-/* Peer-to-peer rooms for when the page is hosted anywhere other than Claude (e.g. GitHub Pages).
-   The host's browser keeps the game; PeerJS's public server only introduces the browsers to each other. */
-const PEER_PREFIX='mumbai-yard-v1-';
-function loadPeerJS(){return new Promise((res,rej)=>{if(window.Peer)return res();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=()=>res();sc.onerror=()=>rej({code:'no-peerjs'});document.head.appendChild(sc)})}
+/* Online rooms for when the page is hosted anywhere other than Claude (e.g. GitHub Pages).
+   Messages travel through a free public MQTT server over a secure web socket; the host's browser runs the game. */
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const TOPIC='mumbai-yard/v1/';
+const rid=()=>Math.random().toString(36).slice(2,10);
+const enc=o=>JSON.stringify(o),dec=b=>{try{const t=b.toString();return t?JSON.parse(t):null}catch(e){return null}};
+function loadMqtt(){return new Promise((res,rej)=>{if(window.mqtt)return res();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';sc.onload=()=>res();sc.onerror=()=>rej({code:'no-lib'});document.head.appendChild(sc)})}
+function mq(url,will){return new Promise((res,rej)=>{let done=false;
+  const c=mqtt.connect(url,{connectTimeout:8000,reconnectPeriod:2000,clientId:'my'+rid()+rid(),clean:true,will});
+  const fail=e=>{if(done)return;done=true;try{c.end(true)}catch(_){}rej(e)};
+  c.on('connect',()=>{if(!done){done=true;res(c)}});c.on('error',fail);setTimeout(()=>fail({code:'timeout'}),9000)})}
+function waitRetained(c,topic,ms){return new Promise(res=>{let done=false;
+  const fin=v=>{if(done)return;done=true;c.removeListener('message',h);res(v)};
+  const h=(t,m)=>{if(t===topic){const v=dec(m);if(v)fin(v)}};
+  c.on('message',h);c.subscribe(topic,{qos:1});setTimeout(()=>fin(null),ms)})}
 function mkRoom(){
   const r={me:null,cbs:[],roster:new Map()};
   r.list=()=>[...r.roster].map(([peer,presence])=>({peer,presence,kind:'viewer',sameTab:peer===r.me}));
@@ -1005,46 +1016,49 @@ function mkRoom(){
   r.peers=()=>r.list();
   return r;
 }
-function hostRoom(name){return new Promise((res,rej)=>{
-  const id=PEER_PREFIX+name,peer=new Peer(id),r=mkRoom(),conns=new Map();let opened=false;
-  r.me=id;r.roster.set(id,{});
-  const bcast=()=>{const msg={k:'roster',peers:[...r.roster]};for(const c of conns.values())if(c.open)try{c.send(msg)}catch(e){}};
-  r.presence=p=>{r.roster.set(id,{...r.roster.get(id),...p});bcast();r.emit([]);return Promise.resolve()};
-  r.leave=()=>{try{peer.destroy()}catch(e){}};
-  peer.on('open',()=>{opened=true;res(r)});
-  peer.on('error',e=>{if(!opened)rej({code:e.type});else console.warn('peer',e.type)});
-  peer.on('disconnected',()=>{if(!peer.destroyed)try{peer.reconnect()}catch(e){}});
-  peer.on('connection',c=>{
-    c.on('open',()=>{conns.set(c.peer,c);if(!r.roster.has(c.peer))r.roster.set(c.peer,{});bcast();r.emit([])});
-    c.on('data',m=>{if(m&&m.k==='pres'&&m.p&&typeof m.p==='object'){const q={...m.p};delete q.h;delete q.s;r.roster.set(c.peer,{...(r.roster.get(c.peer)||{}),...q});bcast();r.emit([])}});
-    const gone=()=>{if(!conns.has(c.peer))return;conns.delete(c.peer);r.roster.delete(c.peer);bcast();r.emit([c.peer])};
-    c.on('close',gone);c.on('error',gone);
-  });
-})}
-function clientRoom(name){return new Promise((res,rej)=>{
-  const peer=new Peer(),r=mkRoom();let conn=null,done=false;
-  const fail=e=>{if(done)return;done=true;rej({code:e&&e.type||'error'});try{peer.destroy()}catch(_){}};
-  r.presence=p=>{if(conn&&conn.open)try{conn.send({k:'pres',p})}catch(e){}return Promise.resolve()};
-  r.leave=()=>{try{peer.destroy()}catch(e){}};
-  peer.on('open',me=>{r.me=me;conn=peer.connect(PEER_PREFIX+name,{reliable:true});
-    conn.on('open',()=>{if(done)return;done=true;res(r)});
-    conn.on('data',m=>{if(!m||m.k!=='roster'||!Array.isArray(m.peers))return;
-      const nr=new Map(m.peers.filter(x=>Array.isArray(x)&&typeof x[0]==='string').map(([a,b])=>[a,b&&typeof b==='object'?b:{}]));
-      const left=[...r.roster.keys()].filter(k=>!nr.has(k));r.roster=nr;r.emit(left)});
-    conn.on('close',()=>{const left=[...r.roster.keys()].filter(k=>k!==r.me);r.roster=new Map();r.emit(left)});
-  });
-  peer.on('error',e=>{if(!done)fail(e);else console.warn('peer',e.type)});
-  setTimeout(()=>fail({type:'timeout'}),20000);
-})}
-const PeerRoom={peerjs:true,join:(name,asHost)=>loadPeerJS().then(()=>asHost?hostRoom(name):clientRoom(name))};
-const roomJoin=(name,asHost)=>RM.peerjs?RM.join(name,asHost):RM.join(name);
-const ERRS={'peer-unavailable':'No game with that code is open right now. Check the code with your host.','unavailable-id':'That room code is taken; try hosting again.',timeout:'Timed out reaching the game. Check your connection and try again.','no-peerjs':'Could not load the online play library. Check your internet connection.',network:'Could not reach the matchmaking server. Check your connection.','server-error':'The matchmaking server had a problem. Try again in a minute.','socket-error':'Could not reach the matchmaking server. Check your connection.','browser-incompatible':'This browser can’t do peer-to-peer play. Try Chrome, Edge, Firefox or Safari.'};
+async function hostRoom(name){
+  const base=TOPIC+name,me='h'+rid();let c=null;
+  for(const url of BROKERS){try{c=await mq(url,{topic:base+'/h',payload:'',qos:1,retain:true});break}catch(e){}}
+  if(!c)throw{code:'network'};
+  if(await waitRetained(c,base+'/h',1200)){c.end(true);throw{code:'unavailable-id'}}
+  const r=mkRoom();r.me=me;r.roster.set(me,{});
+  const pub=()=>c.publish(base+'/h',enc({peers:[...r.roster]}),{qos:1,retain:true});
+  r.presence=p=>{r.roster.set(me,{...r.roster.get(me),...p});pub();r.emit([]);return Promise.resolve()};
+  c.on('message',(t,m)=>{if(!t.startsWith(base+'/c/'))return;const id=t.slice(base.length+3);if(!/^c[a-z0-9]{3,16}$/.test(id))return;const v=dec(m);
+    if(!v||typeof v!=='object'){if(r.roster.has(id)){r.roster.delete(id);pub();r.emit([id])}return}
+    const q={...v};delete q.h;delete q.s;r.roster.set(id,q);pub();r.emit([])});
+  c.subscribe(base+'/c/+',{qos:1});
+  c.on('connect',()=>pub());
+  r.leave=()=>{try{c.publish(base+'/h','',{qos:1,retain:true},()=>c.end())}catch(e){}};
+  pub();return r;
+}
+async function clientRoom(name){
+  const base=TOPIC+name,me='c'+rid();let myP={},reached=false;
+  for(const url of BROKERS){let c;try{c=await mq(url,{topic:base+'/c/'+me,payload:'',qos:1,retain:true})}catch(e){continue}
+    reached=true;const h=await waitRetained(c,base+'/h',4000);
+    if(!h){c.end(true);continue}
+    const r=mkRoom();r.me=me;
+    const apply=v=>{const nr=new Map((v&&Array.isArray(v.peers)?v.peers:[]).filter(x=>Array.isArray(x)&&typeof x[0]==='string').map(([a,b])=>[a,b&&typeof b==='object'?b:{}]));
+      const left=[...r.roster.keys()].filter(k=>!nr.has(k));r.roster=nr;r.emit(left)};
+    c.on('message',(t,m)=>{if(t===base+'/h')apply(dec(m))});
+    c.subscribe(base+'/h',{qos:1});
+    const send=()=>c.publish(base+'/c/'+me,enc(myP),{qos:1,retain:true});
+    r.presence=p=>{myP={...myP,...p};send();return Promise.resolve()};
+    c.on('connect',()=>{if(Object.keys(myP).length)send()});
+    r.leave=()=>{try{c.publish(base+'/c/'+me,'',{qos:1,retain:true},()=>c.end())}catch(e){}};
+    apply(h);return r;
+  }
+  throw{code:reached?'peer-unavailable':'network'};
+}
+const WebRoom={web:true,join:(name,asHost)=>loadMqtt().then(()=>asHost?hostRoom(name):clientRoom(name))};
+const roomJoin=(name,asHost)=>RM.web?RM.join(name,asHost):RM.join(name);
+const ERRS={'peer-unavailable':'No game with that code is open right now. Check the code with your host.','unavailable-id':'That room code is taken; try hosting again.',timeout:'Timed out reaching the game. Check your connection and try again.','no-lib':'Could not load the online play library. Check your internet connection.',network:'Could not reach the game server. Check your connection, or try another network.'};
 const errText=e=>ERRS[e&&e.code]||('Could not connect ('+(e&&e.code||'error')+').');
 function onlineReady(ok){
-  $('#onNote').textContent=!ok?'Online play is not available here. Solo games work anywhere.':RM&&RM.peerjs?'Host a game, then send friends the invite link or the 4-letter code. Everyone plays in their own browser, on any computer or phone.':'Host a game and share the code, or join a friend’s room. Everyone needs this page open in Claude; share it from the Share button first.';
+  $('#onNote').textContent=!ok?'Online play is not available here. Solo games work anywhere.':RM&&RM.web?'Host a game, then send friends the invite link or the 4-letter code. Everyone plays in their own browser, on any computer or phone.':'Host a game and share the code, or join a friend’s room. Everyone needs this page open in Claude; share it from the Share button first.';
   $('#onForm').hidden=!ok;
 }
-const usePeer=()=>{RM=PeerRoom;onlineReady(true)};
+const usePeer=()=>{RM=WebRoom;onlineReady(true)};
 if(window.claude&&typeof window.claude.use==='function'){
   window.claude.use('room').then(r=>{if(r){RM=r;onlineReady(true)}else usePeer()}).catch(usePeer);
 }else usePeer();
@@ -1057,7 +1071,7 @@ async function hostGame(){
   readName();leaveRoom();$('#onErr').textContent='Opening room…';
   for(let tries=0;;tries++){code=randCode();
     try{NR=await roomJoin('my-'+code.toLowerCase(),true);break}
-    catch(e){NR=null;if(e&&e.code==='unavailable-id'&&tries<3)continue;$('#onErr').textContent=RM.peerjs?errText(e):'Could not open a room here ('+(e&&e.code||'error')+').';return}}
+    catch(e){NR=null;if(e&&e.code==='unavailable-id'&&tries<3)continue;$('#onErr').textContent=RM.web?errText(e):'Could not open a room here ('+(e&&e.code||'error')+').';return}}
   role='host';myPeer=null;G={ph:'lobby',seats:[null,null,null,null,null],v:0};
   NR.onPeers(onHostPeers);NR.presence({n:myName,h:1}).catch(()=>{});
   $('#start').hidden=true;$('#onErr').textContent='';commit();
@@ -1066,7 +1080,7 @@ async function joinGame(){
   readName();const c=($('#iCode').value||'').trim().toUpperCase();
   if(!/^[A-Z0-9]{4,6}$/.test(c)){$('#onErr').textContent='Enter the 4-letter room code from your host.';return}
   leaveRoom();$('#onErr').textContent='Joining…';
-  try{NR=await roomJoin('my-'+c.toLowerCase(),false)}catch(e){$('#onErr').textContent=RM.peerjs?errText(e):'Could not join ('+(e&&e.code||'error')+').';NR=null;return}
+  try{NR=await roomJoin('my-'+c.toLowerCase(),false)}catch(e){$('#onErr').textContent=RM.web?errText(e):'Could not join ('+(e&&e.code||'error')+').';NR=null;return}
   code=c;role='client';myPeer=null;G=null;lastS=null;P=null;
   NR.onPeers(onClientPeers);NR.presence({n:myName}).catch(()=>{});
   $('#start').hidden=true;$('#onErr').textContent='';
@@ -1129,7 +1143,7 @@ function renderLobby(p){
   const lob=$('#lobby');if(role==='local'){lob.hidden=true;return}
   const peers=NR?NR.peers().filter(x=>x.kind==='viewer'&&x.presence&&typeof x.presence.n==='string'):[];
   const seats=p?p.seats:[null,null,null,null,null];
-  let h=`<div class="row" style="justify-content:space-between"><div><div class="note">Room code</div><div class="code">${esc(code)}</div></div><div class="row">${RM&&RM.peerjs?'<button class="btn o" id="bLink">Copy invite link</button>':''}<button class="btn o" id="bCopy">Copy code</button><button class="btn o" id="bLeave">Leave</button></div></div>`;
+  let h=`<div class="row" style="justify-content:space-between"><div><div class="note">Room code</div><div class="code">${esc(code)}</div></div><div class="row">${RM&&RM.web?'<button class="btn o" id="bLink">Copy invite link</button>':''}<button class="btn o" id="bCopy">Copy code</button><button class="btn o" id="bLeave">Leave</button></div></div>`;
   if(!p||p.ph==='lobby'){
     h+=`<h3 style="margin-top:12px">Players here (${peers.length}/5)</h3><div class="note" style="margin-bottom:6px">${peers.map(x=>esc(x.sameTab?'You':peerName(x.peer))+(x.presence.h?' (host)':'')).join(', ')||'Just you so far'}</div>`;
     h+=`<h3>Detective seats</h3>`+seats.map((s,i)=>`<div class="det"><span class="dot" style="background:${DCOL[i]}"></span><div class="nm">${esc(DNAME[i])}<small>${s==null?'Computer':s===myPeer?'You':esc(peerName(s))}</small></div><div>${s==null?`<button class="take" data-seat="${i}">Take</button>`:s===myPeer?`<button class="take" data-seat="-1">Leave</button>`:(role==='host'?`<button class="take" data-kick="${i}">Give to computer</button>`:'')}</div></div>`).join('');
