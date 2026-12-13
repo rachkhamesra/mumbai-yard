@@ -9,7 +9,7 @@ A hidden-movement chase game played on a map of Mumbai. Five detectives hunt a f
 - **Hunt solo:** run all five detectives against the computer's Bhoot.
 - **Play as Bhoot:** escape five computer detectives.
 - **Pass and play:** 2 to 6 people on one screen; one plays Bhoot, the rest share the detectives.
-- **Online co-op:** one player presses *Host a game* and sends the invite link. Friends open it on their own computers or phones, type a name and press *Join*. Each player takes a detective; the computer plays Bhoot and any empty seat.
+- **Online, up to 6 players:** one player presses *Host a game* and sends the invite link. Friends open it on their own computers or phones, type a name and press *Join*. One player can take the Bhoot seat; everyone else takes as many detectives as they like. The computer plays any empty seat, Bhoot included.
 
 ## Game options
 

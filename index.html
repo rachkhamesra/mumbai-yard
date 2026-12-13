@@ -216,7 +216,7 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
           <div class="row"><button class="btn y" id="hGo">Start the chase</button><button class="btn o" id="hBack">Back</button></div>
         </div>
         <div class="online">
-          <h3>Online co-op, up to 5 players</h3>
+          <h3>Online, up to 6 players</h3>
           <p class="note" id="onNote" style="margin:0 0 8px">Checking whether online play is available here…</p>
           <div id="onForm" hidden>
             <div class="row" style="margin-bottom:8px"><input type="text" id="iName" maxlength="20" placeholder="Your name" autocomplete="nickname" style="flex:1 1 160px"></div>
@@ -263,7 +263,7 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
         </ul>
         <h3>Online co-op</h3>
         <ul>
-          <li>The host presses Host a game and sends friends the invite link (or the 4-letter code). Each friend opens the link on their own computer or phone, types a name and presses Join. Each player takes a detective; empty seats are played by the computer.</li>
+          <li>The host presses Host a game and sends friends the invite link (or the 4-letter code). Each friend opens the link on their own computer or phone, types a name and presses Join. One player can take the Bhoot seat, and everyone else takes one or more detectives, so up to 6 people can play. Any empty seat, Bhoot included, is played by the computer.</li>
           <li>The host's browser runs the game, so the host should keep the page open until the game ends.</li>
           <li>Players can take over a computer seat at any time, even mid-game.</li>
         </ul>
@@ -692,7 +692,7 @@ function botFx(g){
   }
   return{to:best.to,t:hideIt(g,best.t)?'hidden':best.t};
 }
-const fxHuman=g=>g.mode==='fug'||(g.mode==='hot'&&!!(g.hot&&g.hot.fx));
+const fxHuman=g=>g.mode==='fug'||(g.mode==='hot'&&!!(g.hot&&g.hot.fx))||!!g.fxSeat;
 let hotShow=false,curtain=null;
 function isBotTurn(g){
   if(!g||g.over||g.ph!=='play')return false;
@@ -707,15 +707,18 @@ function botStep(){
   else{const i=G.turn;botPow(G,i);const m=botDet(G,i);if(m)detMove(G,i,m.to,m.t);else nextDet(G,i+1)}
   commit();
 }
-function pub(g){
-  if(g.ph==='lobby')return{ph:'lobby',seats:g.seats.slice(),v:g.v};
+function pub(g,mine){
+  if(g.ph==='lobby')return{ph:'lobby',seats:g.seats.slice(),fxSeat:g.fxSeat||null,v:g.v};
   const p={ph:'play',mode:g.mode,opt:g.opt,maxr:g.maxr,rev:g.rev,log:g.log,det:g.det.map(d=>({p:d.p,tk:d.tk.slice()})),turn:g.turn,fxLeft:g.fxLeft,dbling:g.dbling,hid:g.fx.hid,dbl:g.fx.dbl,seen:g.seen,sus:g.sus.slice(),seats:g.seats.slice(),msgs:g.msgs.slice(),over:g.over,v:g.v,
     ev:g.ev?{i:g.ev.i,from:g.ev.from,to:g.ev.to}:null,naka:g.naka,pw:g.pw.slice(),free:g.free,cctv:g.cctv};
-  if(g.mode==='fug'||g.over||(g.mode==='hot'&&hotShow&&g.turn===-1))p.fx=g.fx.p;
+  if(g.mode==='fug'||g.over||(g.mode==='hot'&&hotShow&&g.turn===-1)||(mine&&role==='host'&&g.fxSeat&&g.fxSeat===myPeer))p.fx=g.fx.p;
+  p.fxSeat=g.fxSeat||null;
   if(g.hot)p.hot=g.hot;
   if(g.over&&g.rec)p.rec={s:g.rec.s,m:g.rec.m.join(' ')};
   return p;
 }
+// a Bhoot player who isn't the host gets his position on a private channel only he listens to
+function sendPriv(){if(role==='host'&&NR&&NR.priv&&G&&G.ph==='play'&&G.fxSeat&&G.fxSeat!==myPeer&&!G.over)NR.priv(G.fxSeat,{fx:G.fx.p,v:G.v})}
 function commit(){
   if(!G)return;G.v++;
   if(role==='local'&&G.mode==='hot'&&fxHuman(G)&&G.ph==='play'){
@@ -725,20 +728,20 @@ function commit(){
   }else curtain=null;
   let p=pub(G);
   if(role==='host'&&NR){let tries=0;while(JSON.stringify(p).length>3600&&p.msgs&&p.msgs.length&&tries++<10)p.msgs.pop();NR.presence({s:p}).catch(()=>{})}
-  show(pub(G));schedule();
+  sendPriv();show(pub(G,true));schedule();
 }
 /* ---------- input ---------- */
 let dblArm=false,launchArm=false;
 function iControl(p,i){
   if(!p||p.ph!=='play'||p.over)return false;
-  if(i===-1)return role==='local'&&(p.mode==='fug'||(p.mode==='hot'&&!!(p.hot&&p.hot.fx)&&hotShow));
+  if(i===-1)return role==='local'?(p.mode==='fug'||(p.mode==='hot'&&!!(p.hot&&p.hot.fx)&&hotShow)):(!!p.fxSeat&&p.fxSeat===myPeer&&p.fx!=null);
   if(role==='local')return p.mode==='det'||p.mode==='hot';
   return p.seats[i]!=null&&p.seats[i]===myPeer;
 }
 function myTurn(p){return p&&p.ph==='play'&&!p.over&&iControl(p,p.turn)}
 function legalFor(p){
   if(!myTurn(p))return[];
-  if(p.turn===-1)return G?legalFx(G):[];
+  if(p.turn===-1)return role==='client'?legalFx({...p,fx:{p:p.fx}}):G?legalFx(G):[];
   return legalDet(p,p.turn,launchArm);
 }
 function activePos(){if(!P||P.ph!=='play')return null;if(P.turn===-1)return P.fx!=null?P.fx:P.seen!=null?P.seen:P.det[0].p;return P.det[P.turn]&&P.det[P.turn].p}
@@ -768,14 +771,14 @@ function hideChooser(){$('#chooser').hidden=true}
 function send(a){
   if(a.k==='fx'){dblArm=false}
   if(a.k==='det'){launchArm=false}
-  if(role==='client'){aSeq++;NR.presence({a:{q:aSeq,...a}}).catch(()=>{});return}
+  if(role==='client'){if(a.k==='fx'){if(NR.secret){sSeq++;NR.secret({q:sSeq,...a})}return}aSeq++;NR.presence({a:{q:aSeq,...a}}).catch(()=>{});return}
   apply(role==='host'?myPeer:'local',a);
 }
 function apply(who,a){
   if(!G||G.ph!=='play'||!a||typeof a!=='object')return;
   const to=+a.to,okTo=to>=0&&to<N.length,i=+a.i,detOk=i>=0&&i<5&&(role==='local'?(G.mode==='det'||G.mode==='hot'):G.seats[i]===who);
   let ok=false;
-  if(a.k==='fx'){if(okTo&&role==='local'&&who==='local'&&(G.mode==='fug'||(G.mode==='hot'&&fxHuman(G)&&hotShow)))ok=fxMove(G,to,String(a.t),!!a.dbl)}
+  if(a.k==='fx'){if(okTo&&((role==='local'&&who==='local'&&(G.mode==='fug'||(G.mode==='hot'&&fxHuman(G)&&hotShow)))||(role==='host'&&G.fxSeat&&G.fxSeat===who)))ok=fxMove(G,to,String(a.t),!!a.dbl)}
   else if(a.k==='det'){if(okTo&&detOk)ok=detMove(G,i,to,String(a.t))}
   else if(a.k==='pow'){if(detOk)ok=usePow(G,i)}
   if(ok)commit();
@@ -843,8 +846,9 @@ function show(p){
   $('#trail').innerHTML=tr;
   $('#seen').textContent=(p.seen!=null?`Last seen at ${nm(p.seen)} in round ${[...p.log.keys()].filter(k=>p.log[k].a!=null).pop()+1}.`:`Not seen yet. First reveal in round ${p.rev[0]}.`)+` Reveals: rounds ${p.rev.join(', ')}. T taxi · B bus · R train · F ferry · H hidden${p.opt&&p.opt.rush?' · orange dot = rush hour':''}.`;
   // fugitive box
-  const fxCtl=role==='local'&&(p.mode==='fug'||(p.mode==='hot'&&hotShow&&p.turn===-1));
-  let fx=`<h3>Bhoot</h3><div class="tks"><span class="tk hidden">${p.hid} hidden</span><span class="tk dbl">${p.dbl} double</span></div>`;
+  const fxMine=role!=='local'&&!!p.fxSeat&&p.fxSeat===myPeer;
+  const fxCtl=role==='local'?(p.mode==='fug'||(p.mode==='hot'&&hotShow&&p.turn===-1)):fxMine;
+  let fx=`<h3>Bhoot${role!=='local'?` <span class="note" style="font-weight:400">· ${p.fxSeat?(fxMine?'played by you':'played by '+esc(peerName(p.fxSeat))):'computer'}</span>`:''}</h3><div class="tks"><span class="tk hidden">${p.hid} hidden</span><span class="tk dbl">${p.dbl} double</span></div>`;
   if(fxCtl&&!p.over){const can=p.turn===-1&&!p.dbling&&p.dbl>0&&p.log.length+2<=MX;
     fx+=`<div class="row" style="margin-top:8px"><button class="btn ${dblArm?'y':'o'}" id="bDbl" ${can?'':'disabled'}>${dblArm?'Double move armed':'Use a double move'}</button></div><p class="note" style="margin:6px 0 0">Hidden tickets are offered when you pick a destination.</p>`}
   $('#fxS').innerHTML=fx;
@@ -852,16 +856,16 @@ function show(p){
   // detectives
   const rushNow=isRush(p,R);
   $('#dets').innerHTML=p.det.map((d,i)=>{
-    const take=role==='client'||role==='host'?(p.seats[i]==null?`<button class="take" data-take="${i}">Take seat</button>`:(p.seats[i]===myPeer?`<button class="take" data-take="-1">Leave seat</button>`:'')):'';
+    const take=role==='client'||role==='host'?(p.seats[i]==null?(fxMine?'':`<button class="take" data-op="take" data-s="${i}">Take seat</button>`):(p.seats[i]===myPeer?`<button class="take" data-op="drop" data-s="${i}">Leave seat</button>`:'')):'';
     let pw='';
     if(p.opt&&p.opt.pow){const used=p.pw[i],turn=!p.over&&p.turn===i&&iControl(p,i);
       const ready=!used&&(i===3?canLaunch(p,3):i===2?p.log.length>=3:i===1?p.free!==1:true);
       if(turn&&ready)pw=`<div class="pwr"><button class="pwb${i===3&&launchArm?' on':''}" data-pow="${i}">${i===3&&launchArm?'Launch ready: tap a pier':esc(POW[i].n)}</button><span>${esc(POW[i].d)}</span></div>`;
       else pw=`<div class="pwr"><span class="pwc${used?' used':''}" title="${esc(POW[i].d)}">${esc(POW[i].n)}${used?' · used':p.free===i?' · active':''}</span></div>`}
     return `<div class="det ${!p.over&&p.turn===i?'act':''}"><span class="dot" style="background:${DCOL[i]}"></span><div class="nm">${esc(DNAME[i])}<small>${esc(ctlName(p,i))} · ${esc(nm(d.p))}</small></div><div>${take}</div><div class="tks">${TY.map((t,j)=>`<span class="tk ${t} ${d.tk[j]?'':'z'}" title="${TN[t]}${t==='taxi'&&rushNow?' (2 per ride in rush hour)':''}">${d.tk[j]} ${t==='train'?'rail':t}</span>`).join('')}</div>${pw}</div>`}).join('');
-  $('#dets').querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>takeSeat(+b.dataset.take));
+  $('#dets').querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>seatOp(b.dataset.op,+b.dataset.s));
   $('#dets').querySelectorAll('[data-pow]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pow;if(i===3){launchArm=!launchArm;show(P)}else send({k:'pow',i})});
-  $('#susLbl').textContent=p.mode==='fug'?`Show where the detectives think you are (${p.sus.length})`:`Show where Bhoot could be (${p.sus.length})`;
+  $('#susLbl').textContent=p.mode==='fug'||fxMine?`Show where the detectives think you are (${p.sus.length})`:`Show where Bhoot could be (${p.sus.length})`;
   $('#feed').innerHTML=(p.msgs||[]).map(m=>`<li>${esc(m)}</li>`).join('');
   if(RP&&!p.over)stopReplay();
   // map
@@ -941,7 +945,7 @@ $('#rpSpd').onclick=()=>{if(!RP)return;RP.speed=RP.speed>=4?1:RP.speed*2;rpButto
 $('#rpRe').onclick=()=>startReplay();
 $('#rpX').onclick=()=>stopReplay();
 function again(){
-  if(role==='host'){G={ph:'lobby',seats:G.seats.slice(),v:G.v};commit();return}
+  if(role==='host'){G={ph:'lobby',seats:G.seats.slice(),fxSeat:G.fxSeat||null,v:G.v};commit();return}
   startLocal(G?G.mode:'det',G&&G.hot);
 }
 function startLocal(mode,hot){
@@ -988,8 +992,9 @@ $('#start').onclick=e=>{if(e.target.id==='start'&&G)$('#start').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideChooser();$('#rules').hidden=true;if(G)$('#start').hidden=true}});
 
 /* ---------- online co-op over the room capability ---------- */
-let RM=null,NR=null,myPeer=null,code='',aSeq=0,wSeq=0,lastS=null;
-const names={},known=new Set(),acks={},wacks={};
+let RM=null,NR=null,myPeer=null,code='',aSeq=0,wSeq=0,sSeq=0,lastS=null,privFx=null;
+const names={},known=new Set(),acks={},wacks={},sacks={};
+const withPriv=p=>p&&p.ph==='play'&&!p.over&&p.fxSeat&&p.fxSeat===myPeer&&privFx!=null?{...p,fx:privFx}:p;
 function peerName(peer){return names[peer]||'Player'}
 let myName='';try{myName=localStorage.getItem('my-name')||''}catch(e){}
 $('#iName').value=myName;
@@ -1025,18 +1030,21 @@ async function hostRoom(name){
   await sub(c,base+'/h');c.publish(base+'/hello','{"q":1}',{qos:1});
   if(await waitMsg(c,base+'/h',1500)){c.end(true);throw{code:'unavailable-id'}}
   c.unsubscribe(base+'/h');
-  const r=mkRoom(),seen=new Map();r.me=me;r.roster.set(me,{});
+  const r=mkRoom(),seen=new Map();r.me=me;r.roster.set(me,{});let secretCb=null,helloCb=null;
+  r.priv=(to,o)=>{if(c.connected&&/^c[a-z0-9]{3,16}$/.test(to))c.publish(base+'/p/'+to,enc(o),{qos:1})};
+  r.onSecret=f=>{secretCb=f};r.onHello=f=>{helloCb=f};
   const pub=()=>{if(c.connected)c.publish(base+'/h',enc({peers:[...r.roster]}),{qos:1})};
   r.presence=p=>{r.roster.set(me,{...r.roster.get(me),...p});pub();r.emit([]);return Promise.resolve()};
   const drop=id=>{seen.delete(id);if(r.roster.has(id)){r.roster.delete(id);pub();r.emit([id])}};
   c.on('message',(t,m)=>{
-    if(t===base+'/hello'){pub();return}
+    if(t===base+'/hello'){pub();if(helloCb)helloCb();return}
+    if(t.startsWith(base+'/x/')){const id=t.slice(base.length+3),v=dec(m);if(secretCb&&/^c[a-z0-9]{3,16}$/.test(id)&&v&&typeof v==='object')secretCb(id,v);return}
     if(t===base+'/bye'){const v=dec(m);if(v&&typeof v.id==='string'&&v.id!==me)drop(v.id);return}
     if(!t.startsWith(base+'/c/'))return;const id=t.slice(base.length+3);if(!/^c[a-z0-9]{3,16}$/.test(id))return;
     const v=dec(m);if(!v||typeof v!=='object')return;seen.set(id,Date.now());
     const q={...v};delete q.h;delete q.s;const old=r.roster.get(id);
     if(old&&enc(old)===enc(q))return;r.roster.set(id,q);pub();r.emit([])});
-  await sub(c,base+'/hello');await sub(c,base+'/bye');await sub(c,base+'/c/+');
+  await sub(c,base+'/hello');await sub(c,base+'/bye');await sub(c,base+'/c/+');await sub(c,base+'/x/+');
   c.on('connect',()=>pub());
   const hb=setInterval(()=>{pub();const now=Date.now();for(const [id,t] of seen)if(now-t>90000)drop(id)},3000);
   r.leave=()=>{clearInterval(hb);try{c.publish(base+'/bye',enc({id:me}),{qos:1},()=>c.end())}catch(e){}};
@@ -1049,13 +1057,15 @@ async function clientRoom(name){
     reached=true;await sub(c,base+'/h');c.publish(base+'/hello','{"q":1}',{qos:1});
     const h=await waitMsg(c,base+'/h',4000);
     if(!h){c.end(true);continue}
-    const r=mkRoom();r.me=me;let hostSeen=Date.now(),last='';
+    const r=mkRoom();r.me=me;let hostSeen=Date.now(),last='',privCb=null;
+    r.secret=o=>{if(c.connected)c.publish(base+'/x/'+me,enc(o),{qos:1})};r.onPriv=f=>{privCb=f};
     const apply=v=>{hostSeen=Date.now();const key=enc(v);if(key===last)return;last=key;
       const nr=new Map((v&&Array.isArray(v.peers)?v.peers:[]).filter(x=>Array.isArray(x)&&typeof x[0]==='string').map(([a,b])=>[a,b&&typeof b==='object'?b:{}]));
       const left=[...r.roster.keys()].filter(k=>!nr.has(k));r.roster=nr;r.emit(left)};
     c.on('message',(t,m)=>{const v=dec(m);if(!v)return;if(t===base+'/h')apply(v);
+      else if(t===base+'/p/'+me){if(privCb&&typeof v==='object')privCb(v)}
       else if(t===base+'/bye'&&typeof v.id==='string'&&r.roster.has(v.id)&&(r.roster.get(v.id)||{}).h){const left=[...r.roster.keys()];r.roster=new Map();last='';r.emit(left)}});
-    await sub(c,base+'/bye');
+    await sub(c,base+'/bye');await sub(c,base+'/p/'+me);
     const send=()=>{if(c.connected&&Object.keys(myP).length)c.publish(base+'/c/'+me,enc(myP),{qos:1})};
     r.presence=p=>{myP={...myP,...p};send();return Promise.resolve()};
     c.on('connect',()=>{send();c.publish(base+'/hello','{"q":1}',{qos:1})});
@@ -1087,7 +1097,9 @@ async function hostGame(){
   for(let tries=0;;tries++){code=randCode();
     try{NR=await roomJoin('my-'+code.toLowerCase(),true);break}
     catch(e){NR=null;if(e&&e.code==='unavailable-id'&&tries<3)continue;$('#onErr').textContent=RM.web?errText(e):'Could not open a room here ('+(e&&e.code||'error')+').';return}}
-  role='host';myPeer=null;G={ph:'lobby',seats:[null,null,null,null,null],v:0};
+  role='host';myPeer=null;G={ph:'lobby',seats:[null,null,null,null,null],fxSeat:null,v:0};
+  if(NR.onSecret)NR.onSecret((id,a)=>{if(+a.q>(sacks[id]||0)){sacks[id]=+a.q;apply(id,a)}});
+  if(NR.onHello)NR.onHello(()=>sendPriv());
   NR.onPeers(onHostPeers);NR.presence({n:myName,h:1}).catch(()=>{});
   $('#start').hidden=true;$('#onErr').textContent='';commit();
 }
@@ -1096,7 +1108,8 @@ async function joinGame(){
   if(!/^[A-Z0-9]{4,6}$/.test(c)){$('#onErr').textContent='Enter the 4-letter room code from your host.';return}
   leaveRoom();$('#onErr').textContent='Joining…';
   try{NR=await roomJoin('my-'+c.toLowerCase(),false)}catch(e){$('#onErr').textContent=RM.web?errText(e):'Could not join ('+(e&&e.code||'error')+').';NR=null;return}
-  code=c;role='client';myPeer=null;G=null;lastS=null;P=null;
+  code=c;role='client';myPeer=null;G=null;lastS=null;P=null;privFx=null;
+  if(NR.onPriv)NR.onPriv(m=>{if(Number.isInteger(m.fx)&&m.fx>=0&&m.fx<N.length){privFx=m.fx;if(P&&P.ph==='play')show(withPriv(P))}});
   NR.onPeers(onClientPeers);NR.presence({n:myName}).catch(()=>{});
   $('#start').hidden=true;$('#onErr').textContent='';
   $('#status').className='status';$('#status').innerHTML=`<div><small>Room ${esc(code)}</small><strong>Looking for the host…</strong></div>`;
@@ -1113,25 +1126,24 @@ function onHostPeers(ch){
   if(myPeer&&!G.seats.includes(myPeer)&&!known.has(myPeer)){known.add(myPeer);const f=G.seats.indexOf(null);if(f>=0){G.seats[f]=myPeer;ch2=true}}
   for(const p of ch.peers){
     if(p.sameTab||p.kind!=='viewer')continue;const pr=p.presence||{};
-    if(typeof pr.n==='string'&&!known.has(p.peer)){known.add(p.peer);if(G.ph==='lobby'){const f=G.seats.indexOf(null);if(f>=0)G.seats[f]=p.peer}ch2=true;if(G.msgs)say(G,`${peerName(p.peer)} joined.`)}
-    const w=pr.w;if(w&&typeof w==='object'&&+w.q>(wacks[p.peer]||0)){wacks[p.peer]=+w.q;const s=+w.s;
-      if(s===-1){G.seats=G.seats.map(x=>x===p.peer?null:x);ch2=true}
-      else if(s>=0&&s<5&&G.seats[s]==null){G.seats=G.seats.map(x=>x===p.peer?null:x);G.seats[s]=p.peer;ch2=true}}
+    if(typeof pr.n==='string'&&!known.has(p.peer)){known.add(p.peer);if(G.ph==='lobby'&&!G.seats.includes(p.peer)&&G.fxSeat!==p.peer){const f=G.seats.indexOf(null);if(f>=0)G.seats[f]=p.peer}ch2=true;if(G.msgs)say(G,`${peerName(p.peer)} joined.`)}
+    const w=pr.w;if(w&&typeof w==='object'&&+w.q>(wacks[p.peer]||0)){wacks[p.peer]=+w.q;if(hostSeat(p.peer,w.op==='drop'?'drop':'take',+w.s))ch2=true}
     const a=pr.a;if(a&&typeof a==='object'&&+a.q>(acks[p.peer]||0)){acks[p.peer]=+a.q;apply(p.peer,a)}
   }
-  for(const p of ch.left){if(G.seats.includes(p.peer)){G.seats=G.seats.map(x=>x===p.peer?null:x);if(G.msgs)say(G,`${peerName(p.peer)} left; the computer takes over.`);ch2=true}known.delete(p.peer)}
+  for(const p of ch.left){if(G.seats.includes(p.peer)||G.fxSeat===p.peer){G.seats=G.seats.map(x=>x===p.peer?null:x);if(G.fxSeat===p.peer)G.fxSeat=null;if(G.msgs)say(G,`${peerName(p.peer)} left; the computer takes over.`);ch2=true}known.delete(p.peer)}
   if(ch2)commit();else if(G.ph==='lobby')show(pub(G));
 }
 function clean(s){
   if(!s||typeof s!=='object')return null;
   const seats=Array.isArray(s.seats)?s.seats.slice(0,5).map(x=>typeof x==='string'?x:null):[null,null,null,null,null];
   while(seats.length<5)seats.push(null);
-  if(s.ph==='lobby')return{ph:'lobby',seats,v:+s.v||0};
+  const fxSeat=typeof s.fxSeat==='string'?s.fxSeat:null;
+  if(s.ph==='lobby')return{ph:'lobby',seats,fxSeat,v:+s.v||0};
   const okN=n=>Number.isInteger(n)&&n>=0&&n<N.length;
   if(!Array.isArray(s.det)||s.det.length!==5||!s.det.every(d=>d&&okN(d.p)&&Array.isArray(d.tk)))return null;
   const o=cleanOpt(s.opt),LL=LEN[o.len],int=x=>Number.isInteger(x)?x:0;
   const nz=s.naka&&Array.isArray(s.naka.z)?s.naka.z.filter(okN).slice(0,24):[];
-  return{ph:'play',mode:'det',seats,v:+s.v||0,opt:o,maxr:LL.maxr,rev:LL.rev,
+  return{ph:'play',mode:'det',seats,fxSeat,v:+s.v||0,opt:o,maxr:LL.maxr,rev:LL.rev,
     ev:s.ev&&Number.isInteger(s.ev.i)&&EVENTS[s.ev.i]?{i:s.ev.i,from:int(s.ev.from),to:int(s.ev.to)}:null,
     naka:nz.length?{z:nz,at:okN(s.naka.at)?s.naka.at:nz[0],to:int(s.naka.to)}:null,
     pw:[0,1,2,3,4].map(j=>!!(Array.isArray(s.pw)&&s.pw[j])),free:Number.isInteger(s.free)&&s.free>=0&&s.free<5?s.free:null,
@@ -1148,29 +1160,42 @@ function onClientPeers(ch){
   notePeers(ch);
   const h=ch.peers.find(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.h&&p.presence.s);
   if(!h){$('#status').className='status';$('#status').innerHTML=`<div><small>Room ${esc(code)}</small><strong>${P?'The host has left the room':'Looking for the host…'}</strong></div>`;renderLobby(P);return}
-  if(h.presence.s!==lastS){lastS=h.presence.s;const c=clean(lastS);if(c)show(c)}else if(P&&P.ph==='lobby')show(P);
+  if(h.presence.s!==lastS){lastS=h.presence.s;const c=clean(lastS);if(c){if(c.ph==='lobby')privFx=null;show(withPriv(c))}}else if(P&&P.ph==='lobby')show(P);
 }
-function takeSeat(i){
-  if(role==='host'){G.seats=G.seats.map(x=>x===myPeer?null:x);if(i>=0&&G.seats[i]==null)G.seats[i]=myPeer;commit();return}
-  if(role==='client'&&NR){wSeq++;NR.presence({w:{q:wSeq,s:i}}).catch(()=>{})}
+// seats 0-4 are detectives (a player may hold any number), seat 5 is Bhoot (one player, no detectives)
+const canPrivate=()=>!!(NR&&NR.priv);
+function hostSeat(peer,op,s){
+  if(!G||!Number.isInteger(s)||s<0||s>5)return false;
+  if(s===5){
+    if(op==='take'){if(G.ph!=='lobby'||G.fxSeat!=null||(!canPrivate()&&peer!==myPeer))return false;G.fxSeat=peer;G.seats=G.seats.map(x=>x===peer?null:x);return true}
+    if(G.fxSeat===peer){G.fxSeat=null;if(G.msgs)say(G,`${peerName(peer)} hands Bhoot to the computer.`);return true}return false}
+  if(op==='take'){if(G.seats[s]!=null||G.fxSeat===peer)return false;G.seats[s]=peer;return true}
+  if(G.seats[s]===peer){G.seats[s]=null;return true}return false;
+}
+function seatOp(op,s){
+  if(role==='host'){if(hostSeat(myPeer,op,s))commit();return}
+  if(role==='client'&&NR){wSeq++;NR.presence({w:{q:wSeq,op,s}}).catch(()=>{})}
 }
 function renderLobby(p){
   const lob=$('#lobby');if(role==='local'){lob.hidden=true;return}
   const peers=NR?NR.peers().filter(x=>x.kind==='viewer'&&x.presence&&typeof x.presence.n==='string'):[];
-  const seats=p?p.seats:[null,null,null,null,null];
+  const seats=p?p.seats:[null,null,null,null,null],fs=p?p.fxSeat:null,iAmFx=!!fs&&fs===myPeer,canFx=role==='host'||canPrivate();
   let h=`<div class="row" style="justify-content:space-between"><div><div class="note">Room code</div><div class="code">${esc(code)}</div></div><div class="row">${RM&&RM.web?'<button class="btn o" id="bLink">Copy invite link</button>':''}<button class="btn o" id="bCopy">Copy code</button><button class="btn o" id="bLeave">Leave</button></div></div>`;
   if(!p||p.ph==='lobby'){
-    h+=`<h3 style="margin-top:12px">Players here (${peers.length}/5)</h3><div class="note" style="margin-bottom:6px">${peers.map(x=>esc(x.sameTab?'You':peerName(x.peer))+(x.presence.h?' (host)':'')).join(', ')||'Just you so far'}</div>`;
-    h+=`<h3>Detective seats</h3>`+seats.map((s,i)=>`<div class="det"><span class="dot" style="background:${DCOL[i]}"></span><div class="nm">${esc(DNAME[i])}<small>${s==null?'Computer':s===myPeer?'You':esc(peerName(s))}</small></div><div>${s==null?`<button class="take" data-seat="${i}">Take</button>`:s===myPeer?`<button class="take" data-seat="-1">Leave</button>`:(role==='host'?`<button class="take" data-kick="${i}">Give to computer</button>`:'')}</div></div>`).join('');
-    h+=role==='host'?`<div class="row" style="margin-top:12px"><button class="btn y" id="bStart">Start the hunt</button></div><p class="note">Rules: ${esc(optSummary(OPT))}. Set them on the start screen before hosting. Empty seats are played by the computer. Players can take over a seat mid-game too.</p>`:`<p class="note" style="margin-top:10px">${p?'Waiting for the host to start.':'Connecting…'}</p>`;
+    h+=`<h3 style="margin-top:12px">Players here (${peers.length}/6)</h3><div class="note" style="margin-bottom:6px">${peers.map(x=>esc(x.sameTab?'You':peerName(x.peer))+(x.presence.h?' (host)':'')).join(', ')||'Just you so far'}</div>`;
+    h+=`<h3>Bhoot</h3><div class="det"><span class="dot" style="background:#111"></span><div class="nm">Bhoot<small>${fs==null?'Computer':iAmFx?'You':esc(peerName(fs))}</small></div><div>${fs==null?(canFx?`<button class="take" data-op="take" data-s="5">Play Bhoot</button>`:''):iAmFx?`<button class="take" data-op="drop" data-s="5">Leave</button>`:(role==='host'?`<button class="take" data-kick="5">Give to computer</button>`:'')}</div></div>`;
+    if(fs==null&&!canFx)h+=`<p class="note">Only the host can play Bhoot here.</p>`;
+    h+=`<h3 style="margin-top:10px">Detective seats</h3><p class="note" style="margin:0 0 4px">${iAmFx?'You’re Bhoot, so you can’t hold detective seats.':'Take as many detectives as you like.'}</p>`+seats.map((s,i)=>`<div class="det"><span class="dot" style="background:${DCOL[i]}"></span><div class="nm">${esc(DNAME[i])}<small>${s==null?'Computer':s===myPeer?'You':esc(peerName(s))}</small></div><div>${s==null?(iAmFx?'':`<button class="take" data-op="take" data-s="${i}">Take</button>`):s===myPeer?`<button class="take" data-op="drop" data-s="${i}">Leave</button>`:(role==='host'?`<button class="take" data-kick="${i}">Give to computer</button>`:'')}</div></div>`).join('');
+    h+=role==='host'?`<div class="row" style="margin-top:12px"><button class="btn y" id="bStart">Start the hunt</button></div><p class="note">Rules: ${esc(optSummary(OPT))}. Set them on the start screen before hosting. Empty seats, including Bhoot, are played by the computer. Detective seats can be taken over mid-game too.</p>`:`<p class="note" style="margin-top:10px">${p?'Waiting for the host to start.':'Connecting…'}</p>`;
   }
   lob.innerHTML=h;
   $('#bCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(code).then(()=>{$('#bCopy').textContent='Copied'},()=>{})};
   const bl=$('#bLink');if(bl)bl.onclick=()=>{const u=inviteLink();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{bl.textContent='Link copied'},()=>{prompt('Send this link to your friends:',u)})};
   $('#bLeave').onclick=()=>{leaveRoom();G=null;P=null;$('#cityS').hidden=true;gEv.innerHTML='';turnRt=null;drawRoutes(null,null);$('#start').hidden=false;$('#status').innerHTML='<div><small>Mumbai Yard</small><strong>Pick a game to begin</strong></div>';$('#feed').innerHTML='';detTok.forEach(t=>t.style.display='none');fxTok.style.display='none';ghost.style.display='none';gHi.innerHTML='';gSus.innerHTML='';$('#banner').hidden=true};
-  lob.querySelectorAll('[data-seat]').forEach(b=>b.onclick=()=>takeSeat(+b.dataset.seat));
-  lob.querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>{G.seats[+b.dataset.kick]=null;commit()});
-  const bs=$('#bStart');if(bs)bs.onclick=()=>{G=newGame('det',G.seats.slice());commit()};
+  lob.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>seatOp(b.dataset.op,+b.dataset.s));
+  lob.querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>{const k=+b.dataset.kick;if(k===5)G.fxSeat=null;else G.seats[k]=null;commit()});
+  const bs=$('#bStart');if(bs)bs.onclick=()=>{const fs=G.fxSeat||null;G=newGame('det',G.seats.slice());G.fxSeat=fs;
+    if(fs)G.msgs[0]=`${fs===myPeer?'You are':peerName(fs)+' is'} Bhoot. ${fs===myPeer?'Make your first move.':'Detectives, wait for the first move.'}`;commit()};
 }
 window.__my={get G(){return G},get RP(){return RP},send:a=>send(a),N,nb,D,EL,EVENTS,sim:{newGame,botDet,botFx,botPow,usePow,fxMove,detMove,nextDet,legalDet,legalFx,routes,expand}};
 }
