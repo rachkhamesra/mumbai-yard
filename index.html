@@ -141,6 +141,10 @@ input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border-radius:10p
 #key{border-radius:0;box-shadow:none}
 #zoom button{border:1px solid var(--line);box-shadow:0 4px 16px #17394025}
 .map-art{pointer-events:none}
+.coast-depth{fill:none;stroke:var(--sea2);stroke-width:48;opacity:.13;stroke-linejoin:round}
+.coast-rim{fill:none;stroke:var(--sand);stroke-width:4;opacity:.37;stroke-linejoin:round}
+.land-relief{fill:url(#terrain-ground);pointer-events:none}
+.hill-light{fill:url(#terrain-ridge);pointer-events:none}
 .coast-shelf{fill:none;stroke:var(--sea2);stroke-width:22;opacity:.28;stroke-linejoin:round}
 .coast-shore{fill:none;stroke:var(--coast);stroke-width:1.3;stroke-linejoin:round;opacity:.8}
 .map-grid{fill:url(#atlas-grid);opacity:.045}
@@ -481,6 +485,13 @@ function drawMap(){
   const ocean=el('radialGradient',{id:'terrain-ocean',cx:'65%',cy:'42%',r:'80%'},defs);
   el('stop',{offset:'0%','stop-color':'var(--sea2)','stop-opacity':.35},ocean);
   el('stop',{offset:'100%','stop-color':'var(--sea)','stop-opacity':0},ocean);
+  const ground=el('linearGradient',{id:'terrain-ground',x1:'12%',y1:'0%',x2:'86%',y2:'100%'},defs);
+  el('stop',{offset:'0%','stop-color':'var(--sand)','stop-opacity':.34},ground);
+  el('stop',{offset:'58%','stop-color':'var(--land)','stop-opacity':0},ground);
+  el('stop',{offset:'100%','stop-color':'var(--forest)','stop-opacity':.22},ground);
+  const ridge=el('radialGradient',{id:'terrain-ridge'},defs);
+  el('stop',{offset:'0%','stop-color':'var(--park)','stop-opacity':.52},ridge);
+  el('stop',{offset:'100%','stop-color':'var(--park)','stop-opacity':0},ridge);
   const canopy=el('linearGradient',{id:'terrain-canopy',x1:'0%',y1:'0%',x2:'100%',y2:'75%'},defs);
   el('stop',{offset:'0%','stop-color':'var(--forest)'},canopy);
   el('stop',{offset:'55%','stop-color':'var(--forest-deep)'},canopy);
@@ -494,9 +505,15 @@ function drawMap(){
   const art=el('g',{class:'map-art','aria-hidden':'true'},svg);
   el('rect',{x:-2000,y:-2000,width:5000,height:5500,class:'terrain-water'},art);
   el('rect',{x:-2000,y:-2000,width:5000,height:5500,class:'map-grid'},art);
-  for(const land of [LAND1,LAND2])el('path',{d:P2(land),class:'coast-shelf'},art);
+  for(const land of [LAND1,LAND2]){
+    const d=P2(land);
+    el('path',{d,class:'coast-depth'},art);
+    el('path',{d,class:'coast-shelf'},art);
+  }
   for(const land of [LAND1,LAND2]){
     el('path',{d:P2(land),class:'land'},art);
+    el('path',{d:P2(land),class:'land-relief'},art);
+    el('path',{d:P2(land),class:'coast-rim'},art);
     el('path',{d:P2(land),class:'land-texture'},art);
     el('path',{d:P2(land),class:'coast-shore'},art);
   }
@@ -507,6 +524,16 @@ function drawMap(){
   const forest=[[19.27,72.855],[19.255,72.879],[19.26,72.918],[19.24,72.94],[19.215,72.955],[19.19,72.944],[19.168,72.925],[19.155,72.902],[19.131,72.888],[19.139,72.862],[19.16,72.852],[19.182,72.866],[19.207,72.849],[19.232,72.859]];
   patch(forest,'terrain-forest',island);
   patch(forest,'terrain-hill',island);
+  // Broad highlights suggest hill relief without adding detail beneath station labels.
+  for(const [la,lo,rx,ry,group] of [
+    [19.228,72.906,66,42,island],
+    [19.183,72.889,49,32,island],
+    [19.174,73.061,57,41,mainland],
+    [19.068,73.064,50,33,mainland]
+  ]){
+    const [cx,cy]=PJ(la,lo);
+    el('ellipse',{cx,cy,rx,ry,class:'hill-light'},group);
+  }
   // Creek-side mangroves and the wooded hills behind Navi Mumbai.
   patch([[19.2,72.97],[19.16,72.94],[19.12,72.934],[19.08,72.952],[19.05,72.947],[19.03,72.972],[19.11,72.98],[19.2,72.99]],'terrain-wetland',island);
   patch([[19.27,73.035],[19.23,73.019],[19.19,73.041],[19.145,73.025],[19.105,73.047],[19.06,73.033],[19.01,73.057],[18.96,73.045],[18.9,73.065],[18.87,73.08],[19.27,73.08]],'terrain-forest',mainland);
